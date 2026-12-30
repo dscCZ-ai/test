@@ -1,10 +1,14 @@
 package com.calculator.display;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class DisplaySettingsTest {
 	@AfterEach
@@ -73,6 +77,31 @@ class DisplaySettingsTest {
 		assertEquals(0.3f, DisplaySettings.visibility());
 		DisplaySettings.setVisibility(0.01f);
 		assertEquals(DisplaySettings.MIN_VISIBILITY, DisplaySettings.visibility());
+	}
+
+	@Test
+	void savedSettingsSurviveReload(@TempDir Path directory) throws Exception {
+		Path file = directory.resolve("calculator-display.properties");
+		DisplaySettings.reset();
+		DisplaySettings.setBrightness(0.21f);
+		DisplaySettings.setSaturation(0.66f);
+		DisplaySettings.setVisibility(0.4f);
+		DisplaySettings.setContrast(0.12f);
+		DisplaySettings.setOpacity(0.5f);
+		DisplaySettings.setHue(0.8f);
+		DisplaySettings.setLightTheme(false);
+		DisplaySettings.save(file);
+		assertTrue(Files.isRegularFile(file));
+
+		DisplaySettings.reset();
+		DisplaySettings.load(file);
+		assertEquals(0.21f, DisplaySettings.brightness());
+		assertEquals(0.66f, DisplaySettings.saturation());
+		assertEquals(0.4f, DisplaySettings.visibility());
+		assertEquals(0.12f, DisplaySettings.contrast());
+		assertEquals(0.5f, DisplaySettings.opacity());
+		assertEquals(0.8f, DisplaySettings.hue());
+		assertFalse(DisplaySettings.lightTheme());
 	}
 
 	@Test

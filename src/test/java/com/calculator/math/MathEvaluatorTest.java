@@ -69,29 +69,19 @@ class MathEvaluatorTest {
 	}
 
 	@Test
-	void evaluatesSignEquationsFromTheScreenshot() {
-		assertEquals("45", MathEvaluator.evaluate("⚡ + ⚡ + ⚡").resultText());
-		assertEquals("31", MathEvaluator.evaluate("🌈 + 🌈 + 🌈").resultText());
-		assertEquals("74", MathEvaluator.evaluate("⚡ + 🌈 + ★").resultText());
-		assertEquals("45", MathEvaluator.evaluate("⚡\uFE0F + ⚡\uFE0F + ⚡\uFE0F").resultText());
-		assertEquals("31", MathEvaluator.evaluate("🌈\uFE0F + 🌈\uFE0F + 🌈\uFE0F").resultText());
-		assertEquals("45", MathEvaluator.evaluate("⚡ + ⚡ + ⚡ = 45").resultText());
-		assertEquals("31", MathEvaluator.evaluate("rainbow + rainbow + rainbow = 31").resultText());
-		assertEquals("74", MathEvaluator.evaluate("lightning + rainbow + star = 74").resultText());
-	}
-
-	@Test
-	void formatsSingleRainbowAsThirds() {
-		assertEquals("31/3", MathEvaluator.evaluate("🌈").resultText());
-	}
-
-	@Test
-	void doesNotInventValuesForSymbolsWithoutTotals() {
-		for (String expression : new String[] {"☀", "✖", "☾", "sun + sun + sun", "cross", "moon"}) {
+	void rejectsSignGlyphsInTheMainCalculator() {
+		for (String expression : new String[] {
+				"⚡ + ⚡ + ⚡",
+				"🌈",
+				"lightning + rainbow + star",
+				"☀",
+				"sun + sun + sun",
+				"cross",
+				"moon"
+		}) {
 			Evaluation evaluation = MathEvaluator.evaluate(expression);
 			assertFalse(evaluation.valid());
-			assertEquals(MathEvaluator.NO_KNOWN_VALUE, evaluation.resultText());
-			assertFalse(evaluation.resultText().matches(".*\\d.*"));
+			assertEquals("Enter a valid expression.", evaluation.resultText());
 		}
 	}
 

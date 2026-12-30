@@ -1,7 +1,14 @@
 package com.calculator.display;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Properties;
+
 /**
- * Session display settings for the calculator menu. Defaults are brighter than
+ * Display settings for the calculator menu. Defaults are brighter than
  * the original near-black panel so the menu is readable without opening settings.
  */
 public final class DisplaySettings {
@@ -81,6 +88,10 @@ public final class DisplaySettings {
 		lightTheme = value;
 	}
 
+	public static float widgetAlpha() {
+		return visibility * opacity;
+	}
+
 	public static void reset() {
 		brightness = DEFAULT_BRIGHTNESS;
 		saturation = DEFAULT_SATURATION;
@@ -89,6 +100,65 @@ public final class DisplaySettings {
 		visibility = DEFAULT_VISIBILITY;
 		hue = DEFAULT_HUE;
 		lightTheme = DEFAULT_LIGHT_THEME;
+	}
+
+	public static void load(Path file) {
+		if (file == null || !Files.isRegularFile(file)) {
+			return;
+		}
+		Properties properties = new Properties();
+		try (InputStream input = Files.newInputStream(file)) {
+			properties.load(input);
+		} catch (IOException e) {
+			return;
+		}
+		brightness = clamp01(readFloat(properties, "brightness", brightness));
+		saturation = clamp01(readFloat(properties, "saturation", saturation));
+		contrast = clamp01(readFloat(properties, "contrast", contrast));
+		opacity = clamp(readFloat(properties, "opacity", opacity), 0.35f, 1f);
+		visibility = clamp(readFloat(properties, "visibility", visibility), MIN_VISIBILITY, 1f);
+		hue = wrapHue(readFloat(properties, "hue", hue));
+		String theme = properties.getProperty("lightTheme");
+		if (theme != null) {
+			lightTheme = Boolean.parseBoolean(theme);
+		}
+	}
+
+	public static void save(Path file) {
+		if (file == null) {
+			return;
+		}
+		Properties properties = new Properties();
+		properties.setProperty("brightness", Float.toString(brightness));
+		properties.setProperty("saturation", Float.toString(saturation));
+		properties.setProperty("contrast", Float.toString(contrast));
+		properties.setProperty("opacity", Float.toString(opacity));
+		properties.setProperty("visibility", Float.toString(visibility));
+		properties.setProperty("hue", Float.toString(hue));
+		properties.setProperty("lightTheme", Boolean.toString(lightTheme));
+		try {
+			Path parent = file.getParent();
+			if (parent != null) {
+				Files.createDirectories(parent);
+			}
+			try (OutputStream output = Files.newOutputStream(file)) {
+				properties.store(output, "Calculator display settings");
+			}
+		} catch (IOException e) {
+			// Keep the in-memory settings if the config file cannot be written.
+		}
+	}
+
+	private static float readFloat(Properties properties, String key, float fallback) {
+		String raw = properties.getProperty(key);
+		if (raw == null || raw.isBlank()) {
+			return fallback;
+		}
+		try {
+			return Float.parseFloat(raw.trim());
+		} catch (NumberFormatException e) {
+			return fallback;
+		}
 	}
 
 	public static int panelColor() {

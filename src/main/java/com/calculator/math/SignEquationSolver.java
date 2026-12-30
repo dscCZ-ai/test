@@ -54,7 +54,6 @@ public final class SignEquationSolver {
 				return Solution.invalid("Enter values for the first two lines.");
 			}
 
-			Double line3Value = parseValue(line3.valueText);
 			Map<String, Double> system = solveSystem(List.of(line1, line2));
 			if (system == null) {
 				return Solution.invalid("The sign lines give conflicting values for the same symbol.");
@@ -67,28 +66,24 @@ public final class SignEquationSolver {
 				known.put(entry.getKey(), entry.getValue());
 			}
 
-			String missing = missingSymbol(line3, known);
-			if (missing != null) {
-				if (line3Value == null) {
-					return Solution.invalid("Enter the third line value to find the missing symbol.");
+			Set<String> unknowns = unknownSymbols(line3, known);
+			if (unknowns.size() > 1) {
+				return Solution.invalid("Line 3 has more than one missing symbol.");
+			}
+			if (unknowns.size() == 1) {
+				String missing = unknowns.iterator().next();
+				if (!UNKNOWN.equals(missing)) {
+					return Solution.invalid("The missing symbol cannot be determined from the first two lines.");
 				}
-				Double solved = solveMissing(line3, known, missing, line3Value);
+				Double solved = solveQuestionMark(line3, known);
 				if (solved == null) {
 					return Solution.invalid("This calculation is undefined.");
 				}
-				known.put(missing, solved);
-				return success(missing, solved, known);
+				return success(UNKNOWN, solved, known);
 			}
 
 			if (allKnown(line3, known)) {
 				double total = evaluate(line3, known);
-				if (line3Value == null) {
-					String formatted = MathEvaluator.formatNumber(total);
-					return new Solution(true, "Line 3 = " + formatted, "", formatted, formatMap(known));
-				}
-				if (Math.abs(total - line3Value) > EPSILON) {
-					return Solution.invalid("The third line does not match the known symbol values.");
-				}
 				String formatted = MathEvaluator.formatNumber(total);
 				return new Solution(true, "Line 3 = " + formatted, "", formatted, formatMap(known));
 			}
@@ -238,14 +233,14 @@ public final class SignEquationSolver {
 		return SolveResult.solved(result);
 	}
 
-	private static Double solveMissing(Line line, Map<String, Double> known, String missing, double lineValue) {
+	private static Double solveQuestionMark(Line line, Map<String, Double> known) {
 		double knownSum = 0.0d;
-		int missingCoefficient = 0;
+		int unknownSlots = 0;
 		for (int i = 0; i < 3; i++) {
 			String symbol = line.symbols[i];
 			int sign = i == 0 ? 1 : line.operators[i - 1];
-			if (missing.equals(symbol) || UNKNOWN.equals(symbol)) {
-				missingCoefficient += sign;
+			if (symbol == null || symbol.isBlank() || UNKNOWN.equals(symbol)) {
+				unknownSlots++;
 				continue;
 			}
 			Double value = known.get(symbol);
@@ -254,23 +249,22 @@ public final class SignEquationSolver {
 			}
 			knownSum += sign * value;
 		}
-		if (missingCoefficient == 0) {
+		if (unknownSlots != 1) {
 			return null;
 		}
-		return (lineValue - knownSum) / missingCoefficient;
+		return knownSum;
 	}
 
-	private static String missingSymbol(Line line, Map<String, Double> known) {
-		String missing = null;
+	private static Set<String> unknownSymbols(Line line, Map<String, Double> known) {
+		Set<String> unknowns = new LinkedHashSet<>();
 		for (String symbol : line.symbols) {
-			if (symbol == null || symbol.isBlank() || UNKNOWN.equals(symbol) || !known.containsKey(symbol)) {
-				if (missing != null && !missing.equals(symbol) && !UNKNOWN.equals(missing) && !UNKNOWN.equals(symbol)) {
-					return null;
-				}
-				missing = UNKNOWN.equals(symbol) || symbol == null || symbol.isBlank() ? UNKNOWN : symbol;
+			if (symbol == null || symbol.isBlank() || UNKNOWN.equals(symbol)) {
+				unknowns.add(UNKNOWN);
+			} else if (!known.containsKey(symbol)) {
+				unknowns.add(symbol);
 			}
 		}
-		return missing;
+		return unknowns;
 	}
 
 	private static boolean allKnown(Line line, Map<String, Double> known) {

@@ -61,24 +61,28 @@ public final class SignSymbols {
 		return valueOf(symbol) != null;
 	}
 
+	public static final int ATLAS_TILE = 12;
+	public static final int ATLAS_WIDTH = 72;
+	public static final int ATLAS_HEIGHT = 12;
+
 	public static int atlasX(String symbol) {
 		if (LIGHTNING.equals(symbol)) {
 			return 0;
 		}
 		if (RAINBOW.equals(symbol)) {
-			return 16;
+			return ATLAS_TILE;
 		}
 		if (STAR.equals(symbol)) {
-			return 32;
+			return ATLAS_TILE * 2;
 		}
 		if (SUN.equals(symbol)) {
-			return 48;
+			return ATLAS_TILE * 3;
 		}
 		if (CROSS.equals(symbol)) {
-			return 64;
+			return ATLAS_TILE * 4;
 		}
 		if (MOON.equals(symbol)) {
-			return 80;
+			return ATLAS_TILE * 5;
 		}
 		return -1;
 	}

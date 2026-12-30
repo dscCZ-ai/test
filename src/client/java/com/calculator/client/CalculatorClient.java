@@ -1,10 +1,13 @@
 package com.calculator.client;
 
 import com.calculator.CalculatorMod;
+import com.calculator.display.DisplaySettings;
 import com.mojang.blaze3d.platform.InputConstants;
+import java.nio.file.Path;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 
@@ -24,7 +27,16 @@ public class CalculatorClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		DisplaySettings.load(settingsFile());
 		ClientTickEvents.END_CLIENT_TICK.register(CalculatorClient::handleOpenKey);
+	}
+
+	public static Path settingsFile() {
+		return FabricLoader.getInstance().getConfigDir().resolve("calculator-display.properties");
+	}
+
+	public static void saveDisplaySettings() {
+		DisplaySettings.save(settingsFile());
 	}
 
 	private static void handleOpenKey(Minecraft client) {

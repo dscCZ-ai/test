@@ -100,29 +100,6 @@ public final class MathEvaluator {
 				i++;
 				continue;
 			}
-			if (Character.isHighSurrogate(c) && i + 1 < input.length()) {
-				int codePoint = input.codePointAt(i);
-				if (codePoint == 0x1F308) {
-					tokens.add(Token.symbol(SignSymbols.RAINBOW, SignSymbols.RAINBOW_VALUE));
-					i += 2;
-					i = skipVariationSelector(input, i);
-					continue;
-				}
-				if (codePoint == 0x1F319) {
-					tokens.add(Token.symbol(SignSymbols.MOON, Double.NaN));
-					i += 2;
-					i = skipVariationSelector(input, i);
-					continue;
-				}
-			}
-			if (SignSymbols.isSymbol(c)) {
-				String glyph = SignSymbols.canonical(c);
-				Double value = SignSymbols.valueOf(glyph);
-				tokens.add(Token.symbol(glyph, value == null ? Double.NaN : value));
-				i++;
-				i = skipVariationSelector(input, i);
-				continue;
-			}
 			if (c == '√') {
 				tokens.add(Token.sqrt());
 				i++;
@@ -238,24 +215,6 @@ public final class MathEvaluator {
 				if (peekWord(tokens, i, "of")) {
 					i++;
 				}
-			} else if (word.equals("lightning") || word.equals("bolt")) {
-				out.add(Token.symbol(SignSymbols.LIGHTNING, SignSymbols.LIGHTNING_VALUE));
-				i++;
-			} else if (word.equals("rainbow") || word.equals("arc")) {
-				out.add(Token.symbol(SignSymbols.RAINBOW, SignSymbols.RAINBOW_VALUE));
-				i++;
-			} else if (word.equals("star")) {
-				out.add(Token.symbol(SignSymbols.STAR, SignSymbols.STAR_VALUE));
-				i++;
-			} else if (word.equals("sun") || word.equals("gear")) {
-				out.add(Token.symbol(SignSymbols.SUN, Double.NaN));
-				i++;
-			} else if (word.equals("cross")) {
-				out.add(Token.symbol(SignSymbols.CROSS, Double.NaN));
-				i++;
-			} else if (word.equals("moon") || word.equals("crescent")) {
-				out.add(Token.symbol(SignSymbols.MOON, Double.NaN));
-				i++;
 			} else {
 				throw new ParseException("Enter a valid expression.");
 			}
