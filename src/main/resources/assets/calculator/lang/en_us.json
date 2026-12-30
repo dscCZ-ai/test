@@ -1,0 +1,20 @@
+{
+	"key.category.calculator.calculator": "Calculator",
+	"key.calculator.open": "Open Calculator",
+	"calculator.screen.title": "Calculator",
+	"calculator.screen.hint": "C or Esc closes. GUI scale changes this menu size.",
+	"calculator.screen.copied": "Result copied. Paste with Ctrl+V.",
+	"calculator.display.title": "Display",
+	"calculator.display.brightness": "Brightness: %s%%",
+	"calculator.display.saturation": "Saturation: %s%%",
+	"calculator.display.visibility": "Visibility: %s%%",
+	"calculator.display.contrast": "Contrast: %s%%",
+	"calculator.display.opacity": "Opacity: %s%%",
+	"calculator.display.hue": "Hue: %s%%",
+	"calculator.display.theme": "Theme",
+	"calculator.display.theme.light": "Light",
+	"calculator.display.theme.dark": "Dark",
+	"calculator.display.reset": "Reset display",
+	"calculator.signs.title": "Signs",
+	"calculator.signs.solve": "Solve missing"
+}

@@ -1,0 +1,28 @@
+{
+	"schemaVersion": 1,
+	"id": "calculator",
+	"version": "${version}",
+	"name": "Calculator",
+	"description": "Client-side calculator with an interactive GUI for arithmetic, powers, and square roots.",
+	"authors": [
+		"Calculator"
+	],
+	"contact": {},
+	"license": "CC0-1.0",
+	"icon": "assets/calculator/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"main": [
+			"com.calculator.CalculatorMod"
+		],
+		"client": [
+			"com.calculator.client.CalculatorClient"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
