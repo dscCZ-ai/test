@@ -132,6 +132,10 @@ public final class DisplaySettings {
 		return hsl(visibilityAlpha(), hue, saturation, applyContrast(lightTheme ? 0.48f : 0.62f));
 	}
 
+	public static int glyphColor() {
+		return withAlpha(0xFFFFFFFF, visibilityAlpha());
+	}
+
 	public static float panelLightness() {
 		float base = lightTheme ? 0.74f : 0.30f;
 		float lightness = clamp(base + (brightness - 0.5f) * 0.42f, lightTheme ? 0.42f : 0.12f, lightTheme ? 0.96f : 0.72f);

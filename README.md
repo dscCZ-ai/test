@@ -15,6 +15,7 @@ Fabric client mod for Minecraft **26.4**. Press **C** in-game to open an interac
 - Sign-style expressions with lightning `⚡`, rainbow arc `🌈`, and star `★`
 - The menu is laid out in Minecraft GUI coordinates, so **GUI Scale** changes its on-screen size
 - Display settings on the left of the menu: brightness, saturation, visibility, contrast, opacity, hue, and light/dark theme. Visibility changes how much of the calculator GUI is shown
+- A customizable sign solver on the right: two teaching lines with three symbols, plus or minus, and a value, then a third line that finds the missing symbol
 
 ## Requirements
 

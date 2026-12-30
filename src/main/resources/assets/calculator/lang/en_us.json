@@ -14,5 +14,7 @@
 	"calculator.display.theme": "Theme",
 	"calculator.display.theme.light": "Light",
 	"calculator.display.theme.dark": "Dark",
-	"calculator.display.reset": "Reset display"
+	"calculator.display.reset": "Reset display",
+	"calculator.signs.title": "Signs",
+	"calculator.signs.solve": "Solve missing"
 }

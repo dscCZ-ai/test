@@ -50,6 +50,16 @@ class DisplaySettingsTest {
 	}
 
 	@Test
+	void visibilityFadesGlyphs() {
+		DisplaySettings.reset();
+		DisplaySettings.setVisibility(1f);
+		int full = (DisplaySettings.glyphColor() >>> 24) & 0xFF;
+		DisplaySettings.setVisibility(0.3f);
+		int faded = (DisplaySettings.glyphColor() >>> 24) & 0xFF;
+		assertTrue(faded < full);
+	}
+
+	@Test
 	void visibilityFadesTheWholeMenu() {
 		DisplaySettings.reset();
 		DisplaySettings.setVisibility(1f);

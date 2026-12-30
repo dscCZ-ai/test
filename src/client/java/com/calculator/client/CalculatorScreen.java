@@ -4,8 +4,11 @@ import com.calculator.CalculatorMod;
 import com.calculator.display.DisplaySettings;
 import com.calculator.math.Evaluation;
 import com.calculator.math.MathEvaluator;
+import com.calculator.math.SignEquationSolver;
 import com.calculator.math.SignSymbols;
 import com.mojang.blaze3d.platform.InputConstants;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractSliderButton;
@@ -27,12 +30,16 @@ import net.minecraft.resources.Identifier;
 public class CalculatorScreen extends Screen {
 	private static final int CALC_WIDTH = 196;
 	private static final int SETTINGS_WIDTH = 118;
-	private static final int PANEL_WIDTH = CALC_WIDTH + SETTINGS_WIDTH;
+	private static final int SIGN_WIDTH = 176;
+	private static final int PANEL_WIDTH = CALC_WIDTH + SETTINGS_WIDTH + SIGN_WIDTH;
 	private static final int PANEL_HEIGHT = 252;
 	private static final int BUTTON = 20;
 	private static final int GAP = 4;
 	private static final int EXPRESSION_LIMIT = 1024;
 	private static final Identifier SIGN_GLYPHS = CalculatorMod.id("textures/gui/sign_glyphs.png");
+	private static final List<String> SIGN_CHOICES = List.of(
+			SignSymbols.LIGHTNING, SignSymbols.RAINBOW, SignSymbols.STAR, "◆", "●", "■", "▲", SignEquationSolver.UNKNOWN
+	);
 
 	private EditBox expressionBox;
 	private String expression = "";
@@ -41,6 +48,22 @@ public class CalculatorScreen extends Screen {
 	private boolean lastValid = true;
 	private boolean copiedToClipboard = false;
 
+	private final String[][] signSymbols = {
+			{SignSymbols.LIGHTNING, SignSymbols.LIGHTNING, SignSymbols.LIGHTNING},
+			{SignSymbols.RAINBOW, SignSymbols.RAINBOW, SignSymbols.RAINBOW},
+			{SignSymbols.LIGHTNING, SignSymbols.RAINBOW, SignSymbols.STAR}
+	};
+	private final int[][] signOperators = {
+			{1, 1},
+			{1, 1},
+			{1, 1}
+	};
+	private final String[] signValues = {"45", "31", "74"};
+	private final EditBox[] signValueBoxes = new EditBox[3];
+	private String signResultLine = "";
+	private boolean signValid = true;
+	private final List<GlyphBlit> glyphBlits = new ArrayList<>();
+
 	private int panelLeft;
 	private int panelTop;
 	private int panelWidth;
@@ -48,6 +71,8 @@ public class CalculatorScreen extends Screen {
 	private int settingsWidth;
 	private int calcLeft;
 	private int calcWidth;
+	private int signLeft;
+	private int signPanelWidth;
 	private int lightningX;
 	private int rainbowX;
 	private int starX;
@@ -62,6 +87,7 @@ public class CalculatorScreen extends Screen {
 	@Override
 	protected void init() {
 		layoutPanel();
+		this.glyphBlits.clear();
 		addDisplayControls();
 
 		int boxX = calcLeft + 8;
@@ -119,6 +145,8 @@ public class CalculatorScreen extends Screen {
 						.build());
 			}
 		}
+		addSignPuzzleControls();
+		solveSignPuzzle(false);
 		applyGuiVisibility();
 	}
 
@@ -155,14 +183,76 @@ public class CalculatorScreen extends Screen {
 		}).bounds(x, y, w, 16).build());
 	}
 
+	private void addSignPuzzleControls() {
+		int x = signLeft + 6;
+		int y = panelTop + 22;
+		int slot = 18;
+		int opW = 14;
+		int valueW = Math.max(36, signPanelWidth - 12 - slot * 3 - opW * 2 - 10);
+		for (int line = 0; line < 3; line++) {
+			int rowY = y + line * 28;
+			int cursor = x;
+			for (int slotIndex = 0; slotIndex < 3; slotIndex++) {
+				final int lineIndex = line;
+				final int symbolIndex = slotIndex;
+				String current = signSymbols[line][slotIndex];
+				boolean textured = atlasX(current) >= 0;
+				this.addRenderableWidget(CycleButton.builder(
+								(String symbol) -> texturedLabel(symbol),
+								current
+						)
+						.withValues(SIGN_CHOICES)
+						.create(cursor, rowY, slot, 18, Component.empty(), (button, symbol) -> {
+							this.signSymbols[lineIndex][symbolIndex] = symbol;
+							solveSignPuzzle(false);
+							this.rebuildWidgets();
+						}));
+				if (textured) {
+					this.glyphBlits.add(new GlyphBlit(cursor, rowY, slot, 18, atlasX(current)));
+				}
+				cursor += slot + 2;
+				if (slotIndex < 2) {
+					final int operatorIndex = slotIndex;
+					int operator = signOperators[line][operatorIndex];
+					this.addRenderableWidget(CycleButton.builder(
+									(Integer value) -> Component.literal(value < 0 ? "-" : "+"),
+									operator
+							)
+							.withValues(1, -1)
+							.create(cursor, rowY, opW, 18, Component.empty(), (button, value) -> {
+								this.signOperators[lineIndex][operatorIndex] = value;
+								solveSignPuzzle(false);
+							}));
+					cursor += opW + 2;
+				}
+			}
+			EditBox valueBox = new EditBox(this.font, cursor + 8, rowY, valueW, 18, Component.literal("Value"));
+			valueBox.setMaxLength(24);
+			valueBox.setValue(this.signValues[line]);
+			final int lineIndex = line;
+			valueBox.setResponder(value -> {
+				this.signValues[lineIndex] = value;
+				solveSignPuzzle(false);
+			});
+			valueBox.setTextColor(DisplaySettings.textColor());
+			this.signValueBoxes[line] = valueBox;
+			this.addRenderableWidget(valueBox);
+		}
+		this.addRenderableWidget(Button.builder(Component.translatable("calculator.signs.solve"), button -> solveSignPuzzle(true))
+				.bounds(x, y + 88, signPanelWidth - 12, 16)
+				.build());
+	}
+
 	private void layoutPanel() {
-		this.panelWidth = Math.min(PANEL_WIDTH, Math.max(260, this.width - 16));
+		this.panelWidth = Math.min(PANEL_WIDTH, Math.max(360, this.width - 16));
 		this.panelHeight = Math.min(PANEL_HEIGHT, Math.max(180, this.height - 16));
 		this.panelLeft = (this.width - this.panelWidth) / 2;
 		this.panelTop = (this.height - this.panelHeight) / 2;
-		this.settingsWidth = Math.min(SETTINGS_WIDTH, Math.max(100, this.panelWidth / 3));
+		this.settingsWidth = Math.min(SETTINGS_WIDTH, Math.max(100, this.panelWidth / 4));
+		this.signPanelWidth = Math.min(SIGN_WIDTH, Math.max(150, this.panelWidth / 3));
 		this.calcLeft = this.panelLeft + this.settingsWidth;
-		this.calcWidth = this.panelWidth - this.settingsWidth;
+		this.signLeft = this.panelLeft + this.panelWidth - this.signPanelWidth;
+		this.calcWidth = this.signLeft - this.calcLeft;
 	}
 
 	private void onKey(String label) {
@@ -219,6 +309,27 @@ public class CalculatorScreen extends Screen {
 		}
 	}
 
+	private void solveSignPuzzle(boolean copy) {
+		SignEquationSolver.Solution solution = SignEquationSolver.solve(
+				signLine(0), signLine(1), signLine(2)
+		);
+		this.signValid = solution.valid();
+		this.signResultLine = solution.valid()
+				? (solution.missingValue().isEmpty() ? solution.message() : solution.missingSymbol() + " = " + solution.missingValue())
+				: solution.message();
+		if (copy && solution.valid() && !solution.missingValue().isEmpty()) {
+			copyValidResult(solution.missingValue());
+		}
+	}
+
+	private SignEquationSolver.Line signLine(int index) {
+		return new SignEquationSolver.Line(
+				new String[] {signSymbols[index][0], signSymbols[index][1], signSymbols[index][2]},
+				new int[] {signOperators[index][0], signOperators[index][1]},
+				signValues[index]
+		);
+	}
+
 	private void copyValidResult(String result) {
 		if (result == null || result.isBlank() || this.minecraft == null) {
 			return;
@@ -237,6 +348,11 @@ public class CalculatorScreen extends Screen {
 		if (this.expressionBox != null) {
 			this.expressionBox.setTextColor(DisplaySettings.textColor());
 			this.expressionBox.setTextColorUneditable(DisplaySettings.mutedTextColor());
+		}
+		for (EditBox box : this.signValueBoxes) {
+			if (box != null) {
+				box.setTextColor(DisplaySettings.textColor());
+			}
 		}
 		applyGuiVisibility();
 	}
@@ -259,6 +375,10 @@ public class CalculatorScreen extends Screen {
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		if (event.key() == InputConstants.KEY_RETURN || event.key() == InputConstants.KEY_NUMPADENTER) {
+			if (signValueFocused()) {
+				solveSignPuzzle(true);
+				return true;
+			}
 			evaluate();
 			syncBox();
 			return true;
@@ -270,13 +390,24 @@ public class CalculatorScreen extends Screen {
 		return super.keyPressed(event);
 	}
 
+	private boolean signValueFocused() {
+		for (EditBox box : this.signValueBoxes) {
+			if (box != null && box.isFocused()) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	@Override
 	public void extractBackground(GuiGraphicsExtractor graphics) {
 		super.extractBackground(graphics);
 		graphics.fill(this.panelLeft, this.panelTop, this.panelLeft + this.panelWidth, this.panelTop + this.panelHeight, DisplaySettings.panelColor());
 		graphics.fill(this.panelLeft, this.panelTop, this.panelLeft + this.settingsWidth, this.panelTop + this.panelHeight, DisplaySettings.settingsPanelColor());
+		graphics.fill(this.signLeft, this.panelTop, this.panelLeft + this.panelWidth, this.panelTop + this.panelHeight, DisplaySettings.settingsPanelColor());
 		graphics.fill(this.panelLeft, this.panelTop, this.panelLeft + this.panelWidth, this.panelTop + 1, DisplaySettings.borderColor());
 		graphics.fill(this.calcLeft, this.panelTop + 4, this.calcLeft + 1, this.panelTop + this.panelHeight - 4, DisplaySettings.dividerColor());
+		graphics.fill(this.signLeft, this.panelTop + 4, this.signLeft + 1, this.panelTop + this.panelHeight - 4, DisplaySettings.dividerColor());
 		int previewX = this.panelLeft + 8;
 		int previewY = this.panelTop + this.panelHeight - 28;
 		graphics.fill(previewX, previewY, previewX + this.settingsWidth - 16, previewY + 12, DisplaySettings.previewColor());
@@ -288,9 +419,13 @@ public class CalculatorScreen extends Screen {
 
 		graphics.centeredText(this.font, Component.translatable("calculator.display.title"), this.panelLeft + this.settingsWidth / 2, this.panelTop + 8, DisplaySettings.titleColor());
 		graphics.centeredText(this.font, this.title, this.calcLeft + this.calcWidth / 2, this.panelTop + 8, DisplaySettings.titleColor());
-		drawSignGlyph(graphics, this.lightningX, 0);
-		drawSignGlyph(graphics, this.rainbowX, 8);
-		drawSignGlyph(graphics, this.starX, 16);
+		graphics.centeredText(this.font, Component.translatable("calculator.signs.title"), this.signLeft + this.signPanelWidth / 2, this.panelTop + 8, DisplaySettings.titleColor());
+		drawSignGlyph(graphics, this.lightningX, this.signY, this.signWidth, this.signSize, 0);
+		drawSignGlyph(graphics, this.rainbowX, this.signY, this.signWidth, this.signSize, 8);
+		drawSignGlyph(graphics, this.starX, this.signY, this.signWidth, this.signSize, 16);
+		for (GlyphBlit blit : this.glyphBlits) {
+			drawSignGlyph(graphics, blit.x, blit.y, blit.w, blit.h, blit.atlasX);
+		}
 
 		int resultY = this.panelTop + 44;
 		int color = this.lastValid ? DisplaySettings.validColor() : DisplaySettings.invalidColor();
@@ -306,6 +441,12 @@ public class CalculatorScreen extends Screen {
 			graphics.text(this.font, Component.translatable("calculator.screen.copied"), this.calcLeft + 8, resultY, DisplaySettings.validColor(), false);
 		}
 
+		int signResultY = this.panelTop + 132;
+		int signColor = this.signValid ? DisplaySettings.validColor() : DisplaySettings.invalidColor();
+		if (!this.signResultLine.isEmpty()) {
+			graphics.text(this.font, trimSign(this.signResultLine), this.signLeft + 6, signResultY, signColor, false);
+		}
+
 		graphics.centeredText(
 				this.font,
 				Component.translatable("calculator.screen.hint"),
@@ -316,11 +457,19 @@ public class CalculatorScreen extends Screen {
 	}
 
 	private String trimToWidth(String text) {
-		if (this.font.width(text) <= this.calcWidth - 16) {
+		return trimTo(text, this.calcWidth - 16);
+	}
+
+	private String trimSign(String text) {
+		return trimTo(text, this.signPanelWidth - 12);
+	}
+
+	private String trimTo(String text, int width) {
+		if (this.font.width(text) <= width) {
 			return text;
 		}
 		String ellipsis = "...";
-		int max = this.calcWidth - 16 - this.font.width(ellipsis);
+		int max = width - this.font.width(ellipsis);
 		String trimmed = text;
 		while (!trimmed.isEmpty() && this.font.width(trimmed) > max) {
 			trimmed = trimmed.substring(1);
@@ -328,11 +477,28 @@ public class CalculatorScreen extends Screen {
 		return ellipsis + trimmed;
 	}
 
-	private void drawSignGlyph(GuiGraphicsExtractor graphics, int buttonX, int atlasX) {
-		int size = Math.max(8, this.signSize - 4);
-		int x = buttonX + (this.signWidth - size) / 2;
-		int y = this.signY + (this.signSize - size) / 2;
-		graphics.blit(GuiPipeline.TEXTURED, SIGN_GLYPHS, x, y, atlasX, 0, size, size, 8, 8, 24, 8);
+	private void drawSignGlyph(GuiGraphicsExtractor graphics, int buttonX, int buttonY, int buttonW, int buttonH, int atlasX) {
+		int size = Math.max(8, Math.min(buttonW, buttonH) - 4);
+		int x = buttonX + (buttonW - size) / 2;
+		int y = buttonY + (buttonH - size) / 2;
+		graphics.blit(GuiPipeline.TEXTURED, SIGN_GLYPHS, x, y, atlasX, 0, size, size, 8, 8, 24, 8, DisplaySettings.glyphColor());
+	}
+
+	private static int atlasX(String symbol) {
+		if (SignSymbols.LIGHTNING.equals(symbol)) {
+			return 0;
+		}
+		if (SignSymbols.RAINBOW.equals(symbol)) {
+			return 8;
+		}
+		if (SignSymbols.STAR.equals(symbol)) {
+			return 16;
+		}
+		return -1;
+	}
+
+	private static Component texturedLabel(String symbol) {
+		return atlasX(symbol) >= 0 ? Component.empty() : Component.literal(symbol);
 	}
 
 	private static boolean openKeyTypesIntoExpression(int key) {
@@ -389,6 +555,9 @@ public class CalculatorScreen extends Screen {
 	@Override
 	public boolean isPauseScreen() {
 		return false;
+	}
+
+	private record GlyphBlit(int x, int y, int w, int h, int atlasX) {
 	}
 
 	private enum SliderKind {
