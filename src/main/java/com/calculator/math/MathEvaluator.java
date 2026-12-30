@@ -40,6 +40,8 @@ public final class MathEvaluator {
 			return new Evaluation(raw, e.formattedExpression, NO_REAL_RESULT, false);
 		} catch (ParseException e) {
 			return new Evaluation(raw, raw, e.getMessage(), false);
+		} catch (RuntimeException e) {
+			return new Evaluation(raw, raw, "Enter a valid expression.", false);
 		}
 	}
 
@@ -51,7 +53,7 @@ public final class MathEvaluator {
 			return Long.toString((long) value);
 		}
 		double thirds = value * 3.0d;
-		if (Math.abs(thirds - Math.rint(thirds)) < 1.0e-9 && Math.abs(value) < 1.0e15) {
+		if (Math.abs(value) >= 1.0e-9 && Math.abs(thirds - Math.rint(thirds)) < 1.0e-9 && Math.abs(value) < 1.0e15) {
 			return Long.toString(Math.round(thirds)) + "/3";
 		}
 		String text = String.format(Locale.ROOT, "%.10f", value);
@@ -62,7 +64,11 @@ public final class MathEvaluator {
 		if (end > 0 && text.charAt(end - 1) == '.') {
 			end--;
 		}
-		return text.substring(0, end);
+		String formatted = text.substring(0, end);
+		if ((formatted.equals("0") || formatted.equals("-0")) && value != 0.0d) {
+			return String.format(Locale.ROOT, "%.16e", value);
+		}
+		return formatted;
 	}
 
 	private static String stripEqualsTail(String input) {
@@ -86,11 +92,13 @@ public final class MathEvaluator {
 					&& input.codePointAt(i) == 0x1F308) {
 				tokens.add(Token.symbol(SignSymbols.RAINBOW, SignSymbols.RAINBOW_VALUE));
 				i += 2;
+				i = skipVariationSelector(input, i);
 				continue;
 			}
 			if (SignSymbols.isSymbol(c)) {
 				tokens.add(Token.symbol(SignSymbols.canonical(c), SignSymbols.valueOf(c)));
 				i++;
+				i = skipVariationSelector(input, i);
 				continue;
 			}
 			if (c == '√') {
@@ -108,13 +116,13 @@ public final class MathEvaluator {
 				i++;
 				continue;
 			}
-			if (c == '.' || Character.isDigit(c)) {
+			if (c == '.' || isAsciiDigit(c)) {
 				int start = i;
 				boolean seenDot = c == '.';
 				i++;
 				while (i < input.length()) {
 					char n = input.charAt(i);
-					if (Character.isDigit(n)) {
+					if (isAsciiDigit(n)) {
 						i++;
 					} else if (n == '.' && !seenDot) {
 						seenDot = true;
@@ -130,6 +138,9 @@ public final class MathEvaluator {
 				tokens.add(Token.number(number));
 				continue;
 			}
+			if (Character.isDigit(c)) {
+				throw new ParseException("Enter a valid expression.");
+			}
 			if (Character.isLetter(c)) {
 				int start = i;
 				i++;
@@ -142,6 +153,20 @@ public final class MathEvaluator {
 			throw new ParseException("Enter a valid expression.");
 		}
 		return collapseWords(tokens);
+	}
+
+	private static boolean isAsciiDigit(char c) {
+		return c >= '0' && c <= '9';
+	}
+
+	private static int skipVariationSelector(String input, int index) {
+		if (index < input.length()) {
+			char next = input.charAt(index);
+			if (next == '\uFE0E' || next == '\uFE0F') {
+				return index + 1;
+			}
+		}
+		return index;
 	}
 
 	private static String normalizeSymbol(char c) {
@@ -426,13 +451,7 @@ public final class MathEvaluator {
 					}
 					yield a / b;
 				}
-				case "^" -> {
-					double powered = Math.pow(a, b);
-					if (Double.isNaN(powered)) {
-						throw new NoRealResultException(format());
-					}
-					yield powered;
-				}
+				case "^" -> realPower(a, b, format());
 				default -> throw new ParseException("Enter a valid expression.");
 			};
 		}
@@ -446,6 +465,54 @@ public final class MathEvaluator {
 			};
 			return left.format() + " " + symbol + " " + right.format();
 		}
+	}
+
+	private static double realPower(double base, double exponent, String formatted) {
+		if (base < 0.0d && exponent != Math.rint(exponent)) {
+			long[] fraction = approximateFraction(exponent);
+			if (fraction == null || fraction[1] % 2 == 0) {
+				throw new NoRealResultException(formatted);
+			}
+			double magnitude = Math.pow(-base, exponent);
+			if (Double.isNaN(magnitude)) {
+				throw new NoRealResultException(formatted);
+			}
+			return (Math.abs(fraction[0]) % 2 == 1) ? -magnitude : magnitude;
+		}
+		double powered = Math.pow(base, exponent);
+		if (Double.isNaN(powered)) {
+			throw new NoRealResultException(formatted);
+		}
+		return powered;
+	}
+
+	private static long[] approximateFraction(double value) {
+		double sign = value < 0.0d ? -1.0d : 1.0d;
+		double x = Math.abs(value);
+		long h0 = 0;
+		long k0 = 1;
+		long h1 = 1;
+		long k1 = 0;
+		for (int i = 0; i < 16; i++) {
+			long a = (long) Math.floor(x);
+			long h2 = a * h1 + h0;
+			long k2 = a * k1 + k0;
+			if (k2 > 32) {
+				break;
+			}
+			h0 = h1;
+			k0 = k1;
+			h1 = h2;
+			k1 = k2;
+			if (Math.abs(x - a) < 1.0e-12) {
+				break;
+			}
+			x = 1.0d / (x - a);
+		}
+		if (k1 == 0 || Math.abs(Math.abs(value) - (double) h1 / (double) k1) > 1.0e-9) {
+			return null;
+		}
+		return new long[] {(long) (sign * h1), k1};
 	}
 
 	private static final class ParseException extends RuntimeException {

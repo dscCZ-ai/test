@@ -14,7 +14,7 @@ package com.calculator.math;
  */
 public final class SignSymbols {
 	public static final String LIGHTNING = "⚡";
-	public static final String RAINBOW = "∩";
+	public static final String RAINBOW = "🌈";
 	public static final String STAR = "★";
 
 	public static final double LIGHTNING_VALUE = 15.0d;

@@ -1,14 +1,18 @@
 package com.calculator.client;
 
+import com.calculator.CalculatorMod;
 import com.calculator.math.Evaluation;
 import com.calculator.math.MathEvaluator;
+import com.calculator.math.SignSymbols;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 
 /**
  * Interactive calculator menu. Layout uses GUI-scaled coordinates from
@@ -20,6 +24,7 @@ public class CalculatorScreen extends Screen {
 	private static final int PANEL_HEIGHT = 236;
 	private static final int BUTTON = 20;
 	private static final int GAP = 4;
+	private static final Identifier SIGN_GLYPHS = CalculatorMod.id("textures/gui/sign_glyphs.png");
 
 	private EditBox expressionBox;
 	private String expression = "";
@@ -32,6 +37,11 @@ public class CalculatorScreen extends Screen {
 	private int panelTop;
 	private int panelWidth;
 	private int panelHeight;
+	private int lightningX;
+	private int rainbowX;
+	private int starX;
+	private int signY;
+	private int signSize;
 
 	public CalculatorScreen() {
 		super(Component.translatable("calculator.screen.title"));
@@ -57,7 +67,7 @@ public class CalculatorScreen extends Screen {
 				{"4", "5", "6", "-"},
 				{"1", "2", "3", "+"},
 				{"0", ".", "^", "√"},
-				{"⚡", "∩", "★", "⌫"},
+				{"⚡", "🌈", "★", "⌫"},
 				{"=", "", "", ""}
 		};
 
@@ -78,7 +88,18 @@ public class CalculatorScreen extends Screen {
 				if (label.equals("=")) {
 					w = cellW * 4 + GAP * 3;
 				}
-				this.addRenderableWidget(Button.builder(Component.literal(label), button -> onKey(label))
+				boolean signGlyph = label.equals(SignSymbols.LIGHTNING) || label.equals(SignSymbols.RAINBOW) || label.equals(SignSymbols.STAR);
+				if (label.equals(SignSymbols.LIGHTNING)) {
+					this.lightningX = x;
+					this.signY = y;
+					this.signSize = cellH;
+				} else if (label.equals(SignSymbols.RAINBOW)) {
+					this.rainbowX = x;
+				} else if (label.equals(SignSymbols.STAR)) {
+					this.starX = x;
+				}
+				Component buttonText = signGlyph ? Component.empty() : Component.literal(label);
+				this.addRenderableWidget(Button.builder(buttonText, button -> onKey(label))
 						.bounds(x, y, w, cellH)
 						.build());
 			}
@@ -103,10 +124,13 @@ public class CalculatorScreen extends Screen {
 			case "-" -> append(" - ");
 			case "^" -> append(" ^ ");
 			case "√" -> append("√");
-			case "⚡", "∩", "★" -> append(label);
+			case "⚡", "🌈", "★" -> append(label);
 			default -> append(label);
 		}
 		syncBox();
+		if (this.expressionBox != null) {
+			this.setFocused(this.expressionBox);
+		}
 	}
 
 	private void append(String text) {
@@ -126,7 +150,7 @@ public class CalculatorScreen extends Screen {
 
 	private void backspace() {
 		if (!this.expression.isEmpty()) {
-			this.expression = this.expression.substring(0, this.expression.length() - 1);
+			this.expression = deleteLastGlyph(this.expression);
 		}
 		this.resultLine = "";
 		this.calculationLine = "";
@@ -166,7 +190,7 @@ public class CalculatorScreen extends Screen {
 			syncBox();
 			return true;
 		}
-		if (CalculatorClient.OPEN_CALCULATOR.matches(event)) {
+		if (CalculatorClient.OPEN_CALCULATOR.matches(event) && !openKeyTypesIntoExpression(event.key())) {
 			this.onClose();
 			return true;
 		}
@@ -174,12 +198,20 @@ public class CalculatorScreen extends Screen {
 	}
 
 	@Override
+	public void extractBackground(GuiGraphicsExtractor graphics) {
+		super.extractBackground(graphics);
+		graphics.fill(this.panelLeft, this.panelTop, this.panelLeft + this.panelWidth, this.panelTop + this.panelHeight, 0xC0101018);
+		graphics.fill(this.panelLeft, this.panelTop, this.panelLeft + this.panelWidth, this.panelTop + 1, 0xFF8A8A8A);
+	}
+
+	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics) {
 		super.extractRenderState(graphics);
 
-		graphics.fill(this.panelLeft, this.panelTop, this.panelLeft + this.panelWidth, this.panelTop + this.panelHeight, 0xC0101018);
-		graphics.fill(this.panelLeft, this.panelTop, this.panelLeft + this.panelWidth, this.panelTop + 1, 0xFF8A8A8A);
 		graphics.centeredText(this.font, this.title, this.width / 2, this.panelTop + 8, 0xFFFFFFFF);
+		drawSignGlyph(graphics, this.lightningX, 0);
+		drawSignGlyph(graphics, this.rainbowX, 8);
+		drawSignGlyph(graphics, this.starX, 16);
 
 		int resultY = this.panelTop + 44;
 		int color = this.lastValid ? 0xFFB8F0B8 : 0xFFFFC0C0;
@@ -215,6 +247,48 @@ public class CalculatorScreen extends Screen {
 			trimmed = trimmed.substring(1);
 		}
 		return ellipsis + trimmed;
+	}
+
+	private void drawSignGlyph(GuiGraphicsExtractor graphics, int buttonX, int atlasX) {
+		int size = Math.max(8, this.signSize - 4);
+		int x = buttonX + (Math.max(this.signSize, 16) - size) / 2;
+		int y = this.signY + (this.signSize - size) / 2;
+		graphics.blit(GuiPipeline.TEXTURED, SIGN_GLYPHS, x, y, atlasX, 0, size, size, 8, 8, 24, 8);
+	}
+
+	private static boolean openKeyTypesIntoExpression(int key) {
+		if (key == InputConstants.KEY_C) {
+			return false;
+		}
+		if (key >= InputConstants.KEY_A && key <= InputConstants.KEY_Z) {
+			return true;
+		}
+		if ((key >= InputConstants.KEY_1 && key <= InputConstants.KEY_9) || key == InputConstants.KEY_0) {
+			return true;
+		}
+		if ((key >= InputConstants.KEY_NUMPAD1 && key <= InputConstants.KEY_NUMPAD9) || key == InputConstants.KEY_NUMPAD0) {
+			return true;
+		}
+		return key == InputConstants.KEY_MINUS
+				|| key == InputConstants.KEY_EQUALS
+				|| key == InputConstants.KEY_PERIOD
+				|| key == InputConstants.KEY_SLASH
+				|| key == InputConstants.KEY_COMMA
+				|| key == InputConstants.KEY_SPACE
+				|| key == InputConstants.KEY_ADD
+				|| key == InputConstants.KEY_MULTIPLY;
+	}
+
+	private static String deleteLastGlyph(String text) {
+		int end = text.length();
+		while (end > 0) {
+			int codePoint = text.codePointBefore(end);
+			end -= Character.charCount(codePoint);
+			if (codePoint != 0xFE0E && codePoint != 0xFE0F) {
+				break;
+			}
+		}
+		return text.substring(0, end);
 	}
 
 	@Override

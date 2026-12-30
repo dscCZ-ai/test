@@ -71,8 +71,10 @@ class MathEvaluatorTest {
 	@Test
 	void evaluatesSignEquationsFromTheScreenshot() {
 		assertEquals("45", MathEvaluator.evaluate("⚡ + ⚡ + ⚡").resultText());
-		assertEquals("31", MathEvaluator.evaluate("∩ + ∩ + ∩").resultText());
-		assertEquals("74", MathEvaluator.evaluate("⚡ + ∩ + ★").resultText());
+		assertEquals("31", MathEvaluator.evaluate("🌈 + 🌈 + 🌈").resultText());
+		assertEquals("74", MathEvaluator.evaluate("⚡ + 🌈 + ★").resultText());
+		assertEquals("45", MathEvaluator.evaluate("⚡\uFE0F + ⚡\uFE0F + ⚡\uFE0F").resultText());
+		assertEquals("31", MathEvaluator.evaluate("🌈\uFE0F + 🌈\uFE0F + 🌈\uFE0F").resultText());
 		assertEquals("45", MathEvaluator.evaluate("⚡ + ⚡ + ⚡ = 45").resultText());
 		assertEquals("31", MathEvaluator.evaluate("rainbow + rainbow + rainbow = 31").resultText());
 		assertEquals("74", MathEvaluator.evaluate("lightning + rainbow + star = 74").resultText());
@@ -80,6 +82,29 @@ class MathEvaluatorTest {
 
 	@Test
 	void formatsSingleRainbowAsThirds() {
-		assertEquals("31/3", MathEvaluator.evaluate("∩").resultText());
+		assertEquals("31/3", MathEvaluator.evaluate("🌈").resultText());
+	}
+
+	@Test
+	void rejectsNonAsciiDigitsWithoutCrashing() {
+		Evaluation evaluation = MathEvaluator.evaluate("１ + 2");
+		assertFalse(evaluation.valid());
+		assertEquals("Enter a valid expression.", evaluation.resultText());
+	}
+
+	@Test
+	void keepsTinyNonzeroResults() {
+		Evaluation evaluation = MathEvaluator.evaluate("1 ÷ 1000000000000");
+		assertTrue(evaluation.valid());
+		assertFalse(evaluation.resultText().equals("0"));
+		assertFalse(evaluation.resultText().equals("-0"));
+	}
+
+	@Test
+	void evaluatesRealCubeRootOfNegative() {
+		assertEquals("-2", MathEvaluator.evaluate("(-8) ^ (1 ÷ 3)").resultText());
+		Evaluation evenRoot = MathEvaluator.evaluate("(-8) ^ (1 ÷ 2)");
+		assertFalse(evenRoot.valid());
+		assertEquals(MathEvaluator.NO_REAL_RESULT, evenRoot.resultText());
 	}
 }

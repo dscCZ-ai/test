@@ -12,7 +12,7 @@ Fabric client mod for Minecraft **26.4**. Press **C** in-game to open an interac
 - Square root of a negative number shows `There is no real result.`
 - A valid numeric result is copied to the system clipboard automatically, ready to paste into chat, signs, or elsewhere
 - Invalid-case messages are not copied
-- Sign-style expressions with lightning `⚡`, rainbow arc `∩`, and star `★`
+- Sign-style expressions with lightning `⚡`, rainbow arc `🌈`, and star `★`
 - The menu is laid out in Minecraft GUI coordinates, so **GUI Scale** changes its on-screen size
 
 ## Requirements
@@ -60,8 +60,8 @@ Accepted wording includes `plus`, `minus`, `times`, `multiplied by`, `divided by
 The screenshot in the task shows three identical lightning bolts, three identical rainbow arcs, and one eight-point star:
 
 1. `⚡ + ⚡ + ⚡ = 45`
-2. `∩ + ∩ + ∩ = 31`
-3. `⚡ + ∩ + ★ = 74`
+2. `🌈 + 🌈 + 🌈 = 31`
+3. `⚡ + 🌈 + ★ = 74`
 
 `31` is not divisible by `3`, so the three identical rainbows cannot each have the same integer value if `+` means addition. Pixel counts and arc counts have the same problem: identical glyphs would still triple to a multiple of 3.
 
@@ -70,7 +70,7 @@ The unique real values that reproduce all three lines are:
 | Glyph | Value |
 | --- | --- |
 | Lightning `⚡` | `15` |
-| Rainbow arc `∩` | `31/3` |
+| Rainbow arc `🌈` | `31/3` |
 | Eight-point star `★` | `146/3` |
 
 Check:
