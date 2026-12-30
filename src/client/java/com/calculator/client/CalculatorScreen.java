@@ -69,6 +69,11 @@ public class CalculatorScreen extends Screen {
 	private final EditBox[] signValueBoxes = new EditBox[2];
 	private String signResultLine = "";
 	private boolean signValid = true;
+	private Button signResultButton;
+	private int deleteX;
+	private int deleteY;
+	private int deleteW;
+	private int deleteH;
 	private final List<SignSlot> signSlots = new ArrayList<>();
 	private final List<OperatorSlot> operatorSlots = new ArrayList<>();
 
@@ -139,9 +144,16 @@ public class CalculatorScreen extends Screen {
 				if (label.equals("=")) {
 					w = cellW * 3 + GAP * 2;
 				}
-				this.addRenderableWidget(Button.builder(Component.literal(label), button -> onKey(label))
+				Component buttonText = label.equals("⌫") ? Component.empty() : Component.literal(label);
+				this.addRenderableWidget(Button.builder(buttonText, button -> onKey(label))
 						.bounds(x, y, w, cellH)
 						.build());
+				if (label.equals("⌫")) {
+					this.deleteX = x;
+					this.deleteY = y;
+					this.deleteW = w;
+					this.deleteH = cellH;
+				}
 			}
 		}
 		addSignPuzzleControls();
@@ -206,7 +218,7 @@ public class CalculatorScreen extends Screen {
 		int slotH = panelHeight < 200 ? 14 : 18;
 		int valueH = slotH;
 		int rowStep = this.signValuesStacked ? slotH + valueH + 4 : slotH + 10;
-		int resultReserve = 28;
+		int resultReserve = 42;
 		int maxRows = Math.max(48, panelTop + panelHeight - 8 - resultReserve - 16 - y);
 		if (3 * rowStep > maxRows) {
 			rowStep = Math.max(this.signValuesStacked ? 22 : 16, maxRows / 3);
@@ -267,12 +279,25 @@ public class CalculatorScreen extends Screen {
 			}
 		}
 		this.signSolveY = Math.min(y + 3 * rowStep, panelTop + panelHeight - resultReserve - 16);
+		int signButtonW = Math.max(24, Math.min(signPanelWidth - 12, inner));
 		this.addRenderableWidget(Button.builder(Component.translatable("calculator.signs.solve"), button -> {
 					solveSignPuzzle(true);
 					refocusExpression();
 				})
-				.bounds(x, this.signSolveY, Math.max(24, Math.min(signPanelWidth - 12, inner)), 16)
+				.bounds(x, this.signSolveY, signButtonW, 16)
 				.build());
+		int resultY = Math.min(this.signSolveY + 20, panelTop + panelHeight - 24);
+		this.signResultButton = Button.builder(Component.literal(this.signResultLine), button -> {
+					if (this.signValid && !this.signResultLine.isEmpty()) {
+						copySignResult(this.signResultLine.contains("=")
+								? this.signResultLine.substring(this.signResultLine.indexOf('=') + 1).trim()
+								: this.signResultLine);
+					}
+					refocusExpression();
+				})
+				.bounds(x, resultY, signButtonW, 20)
+				.build();
+		this.addRenderableWidget(this.signResultButton);
 	}
 
 	private void layoutPanel() {
@@ -355,6 +380,9 @@ public class CalculatorScreen extends Screen {
 		this.signValid = solution.valid();
 		this.signResultLine = solution.message();
 		this.signCopiedToClipboard = false;
+		if (this.signResultButton != null) {
+			this.signResultButton.setMessage(Component.literal(this.signResultLine.isEmpty() ? " " : trimSign(this.signResultLine)));
+		}
 		if (copy && solution.valid() && !solution.missingValue().isEmpty()) {
 			this.copiedToClipboard = false;
 			copySignResult(solution.missingValue());
@@ -472,6 +500,7 @@ public class CalculatorScreen extends Screen {
 			String label = this.signOperators[slot.line][slot.index] < 0 ? "-" : "+";
 			graphics.centeredText(this.font, label, slot.x + slot.w / 2, slot.y + (slot.h - 8) / 2, DisplaySettings.textColor());
 		}
+		drawDeleteIcon(graphics);
 
 		int resultY = this.panelTop + 44;
 		int color = this.lastValid ? DisplaySettings.validColor() : DisplaySettings.invalidColor();
@@ -487,14 +516,9 @@ public class CalculatorScreen extends Screen {
 			graphics.text(this.font, Component.translatable("calculator.screen.copied"), this.calcLeft + 8, resultY, DisplaySettings.validColor(), true);
 		}
 
-		int signResultY = Math.min(this.signSolveY + 20, this.panelTop + this.panelHeight - 22);
-		int signColor = this.signValid ? DisplaySettings.validColor() : DisplaySettings.invalidColor();
-		if (!this.signResultLine.isEmpty()) {
-			graphics.text(this.font, trimSign(this.signResultLine), this.signLeft + 6, signResultY, signColor, true);
-			signResultY += 10;
-		}
 		if (this.signCopiedToClipboard) {
-			graphics.text(this.font, Component.translatable("calculator.screen.copied"), this.signLeft + 6, Math.min(signResultY, this.panelTop + this.panelHeight - 12), DisplaySettings.validColor(), true);
+			int copiedY = Math.min(this.signSolveY + 42, this.panelTop + this.panelHeight - 12);
+			graphics.text(this.font, Component.translatable("calculator.screen.copied"), this.signLeft + 6, copiedY, DisplaySettings.validColor(), true);
 		}
 
 		graphics.centeredText(
@@ -525,6 +549,17 @@ public class CalculatorScreen extends Screen {
 			trimmed = trimmed.substring(1);
 		}
 		return ellipsis + trimmed;
+	}
+
+	private void drawDeleteIcon(GuiGraphicsExtractor graphics) {
+		if (this.deleteW <= 0 || this.deleteH <= 0) {
+			return;
+		}
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(this.deleteX + this.deleteW / 2f, this.deleteY + this.deleteH / 2f);
+		graphics.pose().scale(2.5f);
+		graphics.centeredText(this.font, "⌫", 0, -4, DisplaySettings.textColor());
+		graphics.pose().popMatrix();
 	}
 
 	private void drawSignGlyph(GuiGraphicsExtractor graphics, int buttonX, int buttonY, int buttonW, int buttonH, int atlasX) {
