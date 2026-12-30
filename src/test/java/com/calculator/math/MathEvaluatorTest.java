@@ -86,6 +86,16 @@ class MathEvaluatorTest {
 	}
 
 	@Test
+	void doesNotInventValuesForSymbolsWithoutTotals() {
+		for (String expression : new String[] {"☀", "✖", "☾", "sun + sun + sun", "cross", "moon"}) {
+			Evaluation evaluation = MathEvaluator.evaluate(expression);
+			assertFalse(evaluation.valid());
+			assertEquals(MathEvaluator.NO_KNOWN_VALUE, evaluation.resultText());
+			assertFalse(evaluation.resultText().matches(".*\\d.*"));
+		}
+	}
+
+	@Test
 	void rejectsNonAsciiDigitsWithoutCrashing() {
 		Evaluation evaluation = MathEvaluator.evaluate("１ + 2");
 		assertFalse(evaluation.valid());

@@ -46,6 +46,18 @@ class SignEquationSolverTest {
 	}
 
 	@Test
+	void solvesNewScreenSymbolsWhenThePlayerEntersValues() {
+		SignEquationSolver.Solution solution = SignEquationSolver.solve(
+				line("☀", 1, "☀", 1, "☀", "18"),
+				line("✖", 1, "✖", 1, "✖", "12"),
+				line("☀", 1, "✖", 1, "☾", "15")
+		);
+		assertTrue(solution.valid());
+		assertEquals("☾", solution.missingSymbol());
+		assertEquals("5", solution.missingValue());
+	}
+
+	@Test
 	void doesNotInventAMissingValueWithoutEnoughInformation() {
 		SignEquationSolver.Solution solution = SignEquationSolver.solve(
 				line("⚡", 1, "⚡", 1, "⚡", "45"),

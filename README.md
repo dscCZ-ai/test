@@ -12,7 +12,7 @@ Fabric client mod for Minecraft **26.4**. Press **C** in-game to open an interac
 - Square root of a negative number shows `There is no real result.`
 - A valid numeric result is copied to the system clipboard automatically, ready to paste into chat, signs, or elsewhere
 - Invalid-case messages are not copied
-- Sign-style expressions with lightning `⚡`, rainbow arc `🌈`, and star `★`
+- Sign-style expressions with lightning `⚡`, rainbow arc `🌈`, star `★`, sun/gear `☀`, cross `✖`, and crescent moon `☾`
 - The menu is laid out in Minecraft GUI coordinates, so **GUI Scale** changes its on-screen size
 - Display settings on the left of the menu: brightness, saturation, visibility, contrast, opacity, hue, and light/dark theme. Visibility changes how much of the calculator GUI is shown
 - A customizable sign solver on the right: two teaching lines with three symbols, plus or minus, and a value, then a third line that finds the missing symbol
@@ -82,3 +82,11 @@ Check:
 - `15 + 31/3 + 146/3 = 74`
 
 The calculator uses those values. A lone rainbow evaluates to `31/3`. You can type the glyphs, the words `lightning`, `rainbow`, and `star`, or paste a full sign line that ends with `= 45`.
+
+A second sign shows sun/gear, cross, and crescent moon, with no totals:
+
+1. sun/gear + sun/gear + sun/gear
+2. cross + cross + cross
+3. sun/gear + cross + crescent moon
+
+Those three glyphs are available on the calculator and in the right-hand Signs slots. Because that screen shows no values, the calculator does not invent totals for them. Enter the line values in the Signs panel to solve a missing symbol.

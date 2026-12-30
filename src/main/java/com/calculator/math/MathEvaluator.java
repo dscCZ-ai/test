@@ -13,6 +13,7 @@ import java.util.Locale;
 public final class MathEvaluator {
 	public static final String UNDEFINED = "This calculation is undefined.";
 	public static final String NO_REAL_RESULT = "There is no real result.";
+	public static final String NO_KNOWN_VALUE = "This symbol has no known value.";
 
 	private MathEvaluator() {
 	}
@@ -38,6 +39,8 @@ public final class MathEvaluator {
 			return new Evaluation(raw, e.formattedExpression, UNDEFINED, false);
 		} catch (NoRealResultException e) {
 			return new Evaluation(raw, e.formattedExpression, NO_REAL_RESULT, false);
+		} catch (UnknownSymbolException e) {
+			return new Evaluation(raw, e.formattedExpression, NO_KNOWN_VALUE, false);
 		} catch (ParseException e) {
 			return new Evaluation(raw, raw, e.getMessage(), false);
 		} catch (RuntimeException e) {
@@ -97,15 +100,25 @@ public final class MathEvaluator {
 				i++;
 				continue;
 			}
-			if (Character.isHighSurrogate(c) && i + 1 < input.length()
-					&& input.codePointAt(i) == 0x1F308) {
-				tokens.add(Token.symbol(SignSymbols.RAINBOW, SignSymbols.RAINBOW_VALUE));
-				i += 2;
-				i = skipVariationSelector(input, i);
-				continue;
+			if (Character.isHighSurrogate(c) && i + 1 < input.length()) {
+				int codePoint = input.codePointAt(i);
+				if (codePoint == 0x1F308) {
+					tokens.add(Token.symbol(SignSymbols.RAINBOW, SignSymbols.RAINBOW_VALUE));
+					i += 2;
+					i = skipVariationSelector(input, i);
+					continue;
+				}
+				if (codePoint == 0x1F319) {
+					tokens.add(Token.symbol(SignSymbols.MOON, Double.NaN));
+					i += 2;
+					i = skipVariationSelector(input, i);
+					continue;
+				}
 			}
 			if (SignSymbols.isSymbol(c)) {
-				tokens.add(Token.symbol(SignSymbols.canonical(c), SignSymbols.valueOf(c)));
+				String glyph = SignSymbols.canonical(c);
+				Double value = SignSymbols.valueOf(glyph);
+				tokens.add(Token.symbol(glyph, value == null ? Double.NaN : value));
 				i++;
 				i = skipVariationSelector(input, i);
 				continue;
@@ -233,6 +246,15 @@ public final class MathEvaluator {
 				i++;
 			} else if (word.equals("star")) {
 				out.add(Token.symbol(SignSymbols.STAR, SignSymbols.STAR_VALUE));
+				i++;
+			} else if (word.equals("sun") || word.equals("gear")) {
+				out.add(Token.symbol(SignSymbols.SUN, Double.NaN));
+				i++;
+			} else if (word.equals("cross")) {
+				out.add(Token.symbol(SignSymbols.CROSS, Double.NaN));
+				i++;
+			} else if (word.equals("moon") || word.equals("crescent")) {
+				out.add(Token.symbol(SignSymbols.MOON, Double.NaN));
 				i++;
 			} else {
 				throw new ParseException("Enter a valid expression.");
@@ -402,6 +424,9 @@ public final class MathEvaluator {
 	private record SymbolNode(String glyph, double value) implements Node {
 		@Override
 		public double eval() {
+			if (Double.isNaN(value)) {
+				throw new UnknownSymbolException(glyph);
+			}
 			return value;
 		}
 
@@ -557,6 +582,14 @@ public final class MathEvaluator {
 		private final String formattedExpression;
 
 		private NoRealResultException(String formattedExpression) {
+			this.formattedExpression = formattedExpression;
+		}
+	}
+
+	private static final class UnknownSymbolException extends RuntimeException {
+		private final String formattedExpression;
+
+		private UnknownSymbolException(String formattedExpression) {
 			this.formattedExpression = formattedExpression;
 		}
 	}

@@ -32,13 +32,15 @@ public class CalculatorScreen extends Screen {
 	private static final int SETTINGS_WIDTH = 118;
 	private static final int SIGN_WIDTH = 176;
 	private static final int PANEL_WIDTH = CALC_WIDTH + SETTINGS_WIDTH + SIGN_WIDTH;
-	private static final int PANEL_HEIGHT = 252;
+	private static final int PANEL_HEIGHT = 268;
 	private static final int BUTTON = 20;
 	private static final int GAP = 4;
 	private static final int EXPRESSION_LIMIT = 1024;
 	private static final Identifier SIGN_GLYPHS = CalculatorMod.id("textures/gui/sign_glyphs.png");
 	private static final List<String> SIGN_CHOICES = List.of(
-			SignSymbols.LIGHTNING, SignSymbols.RAINBOW, SignSymbols.STAR, "◆", "●", "■", "▲", SignEquationSolver.UNKNOWN
+			SignSymbols.LIGHTNING, SignSymbols.RAINBOW, SignSymbols.STAR,
+			SignSymbols.SUN, SignSymbols.CROSS, SignSymbols.MOON,
+			SignEquationSolver.UNKNOWN
 	);
 
 	private EditBox expressionBox;
@@ -73,12 +75,7 @@ public class CalculatorScreen extends Screen {
 	private int calcWidth;
 	private int signLeft;
 	private int signPanelWidth;
-	private int lightningX;
-	private int rainbowX;
-	private int starX;
-	private int signY;
-	private int signSize;
-	private int signWidth;
+	private final List<GlyphBlit> keypadGlyphs = new ArrayList<>();
 
 	public CalculatorScreen() {
 		super(Component.translatable("calculator.screen.title"));
@@ -88,6 +85,7 @@ public class CalculatorScreen extends Screen {
 	protected void init() {
 		layoutPanel();
 		this.glyphBlits.clear();
+		this.keypadGlyphs.clear();
 		addDisplayControls();
 
 		int boxX = calcLeft + 8;
@@ -108,13 +106,14 @@ public class CalculatorScreen extends Screen {
 				{"1", "2", "3", "+"},
 				{"0", ".", "^", "√"},
 				{"⚡", "🌈", "★", "⌫"},
+				{"☀", "✖", "☾", ""},
 				{"=", "", "", ""}
 		};
 
 		int gridTop = boxY + 42;
 		int gridLeft = calcLeft + 8;
 		int cellW = (calcWidth - 16 - GAP * 3) / 4;
-		int cellH = Math.max(14, Math.min(BUTTON, (panelTop + panelHeight - 10 - gridTop - GAP * 6) / 7));
+		int cellH = Math.max(14, Math.min(BUTTON, (panelTop + panelHeight - 10 - gridTop - GAP * 7) / 8));
 
 		for (int row = 0; row < keys.length; row++) {
 			for (int col = 0; col < keys[row].length; col++) {
@@ -128,16 +127,10 @@ public class CalculatorScreen extends Screen {
 				if (label.equals("=")) {
 					w = cellW * 4 + GAP * 3;
 				}
-				boolean signGlyph = label.equals(SignSymbols.LIGHTNING) || label.equals(SignSymbols.RAINBOW) || label.equals(SignSymbols.STAR);
-				if (label.equals(SignSymbols.LIGHTNING)) {
-					this.lightningX = x;
-					this.signY = y;
-					this.signSize = cellH;
-					this.signWidth = w;
-				} else if (label.equals(SignSymbols.RAINBOW)) {
-					this.rainbowX = x;
-				} else if (label.equals(SignSymbols.STAR)) {
-					this.starX = x;
+				int atlas = SignSymbols.atlasX(label);
+				boolean signGlyph = atlas >= 0;
+				if (signGlyph) {
+					this.keypadGlyphs.add(new GlyphBlit(x, y, w, cellH, atlas));
 				}
 				Component buttonText = signGlyph ? Component.empty() : Component.literal(label);
 				this.addRenderableWidget(Button.builder(buttonText, button -> onKey(label))
@@ -196,7 +189,7 @@ public class CalculatorScreen extends Screen {
 				final int lineIndex = line;
 				final int symbolIndex = slotIndex;
 				String current = signSymbols[line][slotIndex];
-				boolean textured = atlasX(current) >= 0;
+				boolean textured = SignSymbols.atlasX(current) >= 0;
 				this.addRenderableWidget(CycleButton.builder(
 								(String symbol) -> texturedLabel(symbol),
 								current
@@ -208,7 +201,7 @@ public class CalculatorScreen extends Screen {
 							this.rebuildWidgets();
 						}));
 				if (textured) {
-					this.glyphBlits.add(new GlyphBlit(cursor, rowY, slot, 18, atlasX(current)));
+					this.glyphBlits.add(new GlyphBlit(cursor, rowY, slot, 18, SignSymbols.atlasX(current)));
 				}
 				cursor += slot + 2;
 				if (slotIndex < 2) {
@@ -266,7 +259,7 @@ public class CalculatorScreen extends Screen {
 			case "-" -> append(" - ");
 			case "^" -> append(" ^ ");
 			case "√" -> append("√");
-			case "⚡", "🌈", "★" -> append(label);
+			case "⚡", "🌈", "★", "☀", "✖", "☾" -> append(label);
 			default -> append(label);
 		}
 		syncBox();
@@ -420,9 +413,9 @@ public class CalculatorScreen extends Screen {
 		graphics.centeredText(this.font, Component.translatable("calculator.display.title"), this.panelLeft + this.settingsWidth / 2, this.panelTop + 8, DisplaySettings.titleColor());
 		graphics.centeredText(this.font, this.title, this.calcLeft + this.calcWidth / 2, this.panelTop + 8, DisplaySettings.titleColor());
 		graphics.centeredText(this.font, Component.translatable("calculator.signs.title"), this.signLeft + this.signPanelWidth / 2, this.panelTop + 8, DisplaySettings.titleColor());
-		drawSignGlyph(graphics, this.lightningX, this.signY, this.signWidth, this.signSize, 0);
-		drawSignGlyph(graphics, this.rainbowX, this.signY, this.signWidth, this.signSize, 8);
-		drawSignGlyph(graphics, this.starX, this.signY, this.signWidth, this.signSize, 16);
+		for (GlyphBlit blit : this.keypadGlyphs) {
+			drawSignGlyph(graphics, blit.x, blit.y, blit.w, blit.h, blit.atlasX);
+		}
 		for (GlyphBlit blit : this.glyphBlits) {
 			drawSignGlyph(graphics, blit.x, blit.y, blit.w, blit.h, blit.atlasX);
 		}
@@ -481,24 +474,11 @@ public class CalculatorScreen extends Screen {
 		int size = Math.max(8, Math.min(buttonW, buttonH) - 4);
 		int x = buttonX + (buttonW - size) / 2;
 		int y = buttonY + (buttonH - size) / 2;
-		graphics.blit(GuiPipeline.TEXTURED, SIGN_GLYPHS, x, y, atlasX, 0, size, size, 8, 8, 24, 8, DisplaySettings.glyphColor());
-	}
-
-	private static int atlasX(String symbol) {
-		if (SignSymbols.LIGHTNING.equals(symbol)) {
-			return 0;
-		}
-		if (SignSymbols.RAINBOW.equals(symbol)) {
-			return 8;
-		}
-		if (SignSymbols.STAR.equals(symbol)) {
-			return 16;
-		}
-		return -1;
+		graphics.blit(GuiPipeline.TEXTURED, SIGN_GLYPHS, x, y, atlasX, 0, size, size, 16, 16, 96, 16, DisplaySettings.glyphColor());
 	}
 
 	private static Component texturedLabel(String symbol) {
-		return atlasX(symbol) >= 0 ? Component.empty() : Component.literal(symbol);
+		return SignSymbols.atlasX(symbol) >= 0 ? Component.empty() : Component.literal(symbol);
 	}
 
 	private static boolean openKeyTypesIntoExpression(int key) {

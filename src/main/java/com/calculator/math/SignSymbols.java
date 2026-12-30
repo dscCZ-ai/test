@@ -1,21 +1,19 @@
 package com.calculator.math;
 
 /**
- * Values for the Minecraft sign glyphs.
+ * Sign glyphs from the two screenshots.
  *
- * The signs show:
- * lightning + lightning + lightning = 45
- * rainbow + rainbow + rainbow = 31
- * lightning + rainbow + eight-point star = 74
- *
- * The three rainbows are identical, and 31 is not divisible by 3, so no
- * integer value per symbol can satisfy plain addition. The unique real
- * values that reproduce all three lines are used here.
+ * The first screen shows lightning, rainbow, and star with totals, so those
+ * three have values. The second screen shows sun/gear, cross, and crescent
+ * moon with no totals, so those glyphs are available without invented values.
  */
 public final class SignSymbols {
 	public static final String LIGHTNING = "⚡";
 	public static final String RAINBOW = "🌈";
 	public static final String STAR = "★";
+	public static final String SUN = "☀";
+	public static final String CROSS = "✖";
+	public static final String MOON = "☾";
 
 	public static final double LIGHTNING_VALUE = 15.0d;
 	public static final double RAINBOW_VALUE = 31.0d / 3.0d;
@@ -33,16 +31,55 @@ public final class SignSymbols {
 		};
 	}
 
+	public static Double valueOf(String symbol) {
+		if (symbol == null || symbol.isEmpty()) {
+			return null;
+		}
+		if (symbol.equals(SUN) || symbol.equals(CROSS) || symbol.equals(MOON)) {
+			return null;
+		}
+		return valueOf(symbol.charAt(0));
+	}
+
 	public static String canonical(char symbol) {
 		return switch (symbol) {
 			case '⚡', 'ϟ' -> LIGHTNING;
 			case '∩', '⌒', '◠' -> RAINBOW;
 			case '★', '☆', '✴', '✦' -> STAR;
+			case '☀', '☼' -> SUN;
+			case '✖', '✕', '✗', '✘' -> CROSS;
+			case '☾', '☽' -> MOON;
 			default -> null;
 		};
 	}
 
 	public static boolean isSymbol(char symbol) {
+		return canonical(symbol) != null;
+	}
+
+	public static boolean hasKnownValue(String symbol) {
 		return valueOf(symbol) != null;
+	}
+
+	public static int atlasX(String symbol) {
+		if (LIGHTNING.equals(symbol)) {
+			return 0;
+		}
+		if (RAINBOW.equals(symbol)) {
+			return 16;
+		}
+		if (STAR.equals(symbol)) {
+			return 32;
+		}
+		if (SUN.equals(symbol)) {
+			return 48;
+		}
+		if (CROSS.equals(symbol)) {
+			return 64;
+		}
+		if (MOON.equals(symbol)) {
+			return 80;
+		}
+		return -1;
 	}
 }
