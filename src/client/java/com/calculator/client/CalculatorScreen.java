@@ -273,7 +273,8 @@ public class CalculatorScreen extends Screen {
 					this.signValues[lineIndex] = value;
 					solveSignPuzzle(false);
 				});
-				valueBox.setTextColor(DisplaySettings.textColor());
+				valueBox.setTextColor(signValueInk());
+				valueBox.setTextColorUneditable(signValueInk());
 				this.signValueBoxes[line] = valueBox;
 				this.addRenderableWidget(valueBox);
 			}
@@ -427,7 +428,8 @@ public class CalculatorScreen extends Screen {
 		}
 		for (EditBox box : this.signValueBoxes) {
 			if (box != null) {
-				box.setTextColor(DisplaySettings.textColor());
+				box.setTextColor(signValueInk());
+				box.setTextColorUneditable(signValueInk());
 			}
 		}
 		applyGuiVisibility();
@@ -485,6 +487,7 @@ public class CalculatorScreen extends Screen {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics) {
 		super.extractRenderState(graphics);
+		drawWhiteSignValues(graphics);
 
 		graphics.centeredText(this.font, Component.translatable("calculator.display.title"), this.panelLeft + this.settingsWidth / 2, this.panelTop + 8, DisplaySettings.titleColor());
 		graphics.centeredText(this.font, this.title, this.calcLeft + this.calcWidth / 2, this.panelTop + 8, DisplaySettings.titleColor());
@@ -549,6 +552,46 @@ public class CalculatorScreen extends Screen {
 			trimmed = trimmed.substring(1);
 		}
 		return ellipsis + trimmed;
+	}
+
+	private void drawWhiteSignValues(GuiGraphicsExtractor graphics) {
+		int white = signValueFill();
+		int ink = signValueInk();
+		for (EditBox box : this.signValueBoxes) {
+			if (box == null) {
+				continue;
+			}
+			graphics.fill(box.getX(), box.getY(), box.getX() + box.getWidth(), box.getY() + box.getHeight(), white);
+			graphics.fill(box.getX(), box.getY(), box.getX() + box.getWidth(), box.getY() + 1, ink);
+			graphics.fill(box.getX(), box.getY() + box.getHeight() - 1, box.getX() + box.getWidth(), box.getY() + box.getHeight(), ink);
+			graphics.fill(box.getX(), box.getY(), box.getX() + 1, box.getY() + box.getHeight(), ink);
+			graphics.fill(box.getX() + box.getWidth() - 1, box.getY(), box.getX() + box.getWidth(), box.getY() + box.getHeight(), ink);
+			String value = trimTo(box.getValue(), box.getWidth() - 8);
+			graphics.text(this.font, value, box.getX() + 4, box.getY() + (box.getHeight() - 8) / 2, ink, false);
+		}
+		if (this.signResultButton != null) {
+			int x = this.signResultButton.getX();
+			int y = this.signResultButton.getY();
+			int w = this.signResultButton.getWidth();
+			int h = this.signResultButton.getHeight();
+			graphics.fill(x, y, x + w, y + h, white);
+			graphics.fill(x, y, x + w, y + 1, ink);
+			graphics.fill(x, y + h - 1, x + w, y + h, ink);
+			graphics.fill(x, y, x + 1, y + h, ink);
+			graphics.fill(x + w - 1, y, x + w, y + h, ink);
+			String label = trimTo(this.signResultButton.getMessage().getString(), w - 8);
+			graphics.centeredText(this.font, label, x + w / 2, y + (h - 8) / 2, ink);
+		}
+	}
+
+	private static int signValueFill() {
+		int alpha = Math.round(DisplaySettings.widgetAlpha() * 255f);
+		return (Math.max(0, Math.min(255, alpha)) << 24) | 0x00FFFFFF;
+	}
+
+	private static int signValueInk() {
+		int alpha = Math.round(DisplaySettings.visibility() * 255f);
+		return (Math.max(0, Math.min(255, alpha)) << 24) | 0x00111118;
 	}
 
 	private void drawDeleteIcon(GuiGraphicsExtractor graphics) {

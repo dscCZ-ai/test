@@ -15,7 +15,7 @@ Fabric client mod for Minecraft **26.4**. Press **C** in-game to open an interac
 - The menu is laid out in Minecraft GUI coordinates, so **GUI Scale** changes its on-screen size
 - Display settings on the left of the menu: brightness, saturation, visibility, contrast, opacity, hue, and light/dark theme. Visibility changes how much of the calculator GUI is shown. These settings are saved and restored after the menu closes and after the game restarts
 - The menu background is clear, so the world or panorama stays visible behind the calculator
-- A customizable sign solver on the right: two teaching lines with three symbols, plus or minus, and a value, then a third line that finds the missing symbol. Line 3 has no value box. The calculated sign result is shown on a calculator-style button. Signs stay in this panel and are not on the main calculator keypad
+- A customizable sign solver on the right: two teaching lines with three symbols, plus or minus, and a value, then a third line that finds the missing symbol. Line 3 has no value box. The value fields and calculated result button are white with dark text so the written values stay easy to read. Signs stay in this panel and are not on the main calculator keypad
 - The calculator delete icon is drawn 2.5 times larger than the other keypad labels
 
 ## Requirements
