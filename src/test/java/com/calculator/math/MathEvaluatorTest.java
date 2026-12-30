@@ -98,13 +98,19 @@ class MathEvaluatorTest {
 		assertTrue(evaluation.valid());
 		assertFalse(evaluation.resultText().equals("0"));
 		assertFalse(evaluation.resultText().equals("-0"));
+		assertFalse(evaluation.resultText().contains("e"));
+		assertEquals(evaluation.resultText(), MathEvaluator.evaluate(evaluation.resultText()).resultText());
 	}
 
 	@Test
 	void evaluatesRealCubeRootOfNegative() {
 		assertEquals("-2", MathEvaluator.evaluate("(-8) ^ (1 ÷ 3)").resultText());
+		assertEquals("-1", MathEvaluator.evaluate("(-1) ^ (1 ÷ 33)").resultText());
 		Evaluation evenRoot = MathEvaluator.evaluate("(-8) ^ (1 ÷ 2)");
 		assertFalse(evenRoot.valid());
 		assertEquals(MathEvaluator.NO_REAL_RESULT, evenRoot.resultText());
+		Evaluation evenHighRoot = MathEvaluator.evaluate("(-1) ^ (1 ÷ 34)");
+		assertFalse(evenHighRoot.valid());
+		assertEquals(MathEvaluator.NO_REAL_RESULT, evenHighRoot.resultText());
 	}
 }

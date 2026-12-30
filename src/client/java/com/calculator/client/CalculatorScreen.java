@@ -42,6 +42,7 @@ public class CalculatorScreen extends Screen {
 	private int starX;
 	private int signY;
 	private int signSize;
+	private int signWidth;
 
 	public CalculatorScreen() {
 		super(Component.translatable("calculator.screen.title"));
@@ -93,6 +94,7 @@ public class CalculatorScreen extends Screen {
 					this.lightningX = x;
 					this.signY = y;
 					this.signSize = cellH;
+					this.signWidth = w;
 				} else if (label.equals(SignSymbols.RAINBOW)) {
 					this.rainbowX = x;
 				} else if (label.equals(SignSymbols.STAR)) {
@@ -251,7 +253,7 @@ public class CalculatorScreen extends Screen {
 
 	private void drawSignGlyph(GuiGraphicsExtractor graphics, int buttonX, int atlasX) {
 		int size = Math.max(8, this.signSize - 4);
-		int x = buttonX + (Math.max(this.signSize, 16) - size) / 2;
+		int x = buttonX + (this.signWidth - size) / 2;
 		int y = this.signY + (this.signSize - size) / 2;
 		graphics.blit(GuiPipeline.TEXTURED, SIGN_GLYPHS, x, y, atlasX, 0, size, size, 8, 8, 24, 8);
 	}

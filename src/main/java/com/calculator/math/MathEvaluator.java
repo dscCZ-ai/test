@@ -66,9 +66,17 @@ public final class MathEvaluator {
 		}
 		String formatted = text.substring(0, end);
 		if ((formatted.equals("0") || formatted.equals("-0")) && value != 0.0d) {
-			return String.format(Locale.ROOT, "%.16e", value);
+			return plainDecimal(value);
 		}
 		return formatted;
+	}
+
+	private static String plainDecimal(double value) {
+		String text = java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
+		if (text.equals("0") || text.equals("-0") || text.equals("-0.0")) {
+			return Double.toString(value);
+		}
+		return text;
 	}
 
 	private static String stripEqualsTail(String input) {
@@ -497,7 +505,7 @@ public final class MathEvaluator {
 			long a = (long) Math.floor(x);
 			long h2 = a * h1 + h0;
 			long k2 = a * k1 + k0;
-			if (k2 > 32) {
+			if (k2 > 1_000_000L) {
 				break;
 			}
 			h0 = h1;
