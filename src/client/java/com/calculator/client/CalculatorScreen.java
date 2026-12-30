@@ -7,6 +7,7 @@ import com.calculator.math.MathEvaluator;
 import com.calculator.math.SignEquationSolver;
 import com.calculator.math.SignSymbols;
 import com.mojang.blaze3d.platform.InputConstants;
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -145,15 +146,22 @@ public class CalculatorScreen extends Screen {
 					w = cellW * 3 + GAP * 2;
 				}
 				Component buttonText = label.equals("⌫") ? Component.empty() : Component.literal(label);
-				this.addRenderableWidget(Button.builder(buttonText, button -> onKey(label))
-						.bounds(x, y, w, cellH)
-						.build());
+				int buttonH = cellH;
+				int buttonY = y;
 				if (label.equals("⌫")) {
+					int needed = Math.round(this.font.lineHeight * 2.5f);
+					if (needed > buttonH) {
+						buttonH = needed;
+						buttonY = y - (buttonH - cellH) / 2;
+					}
 					this.deleteX = x;
-					this.deleteY = y;
+					this.deleteY = buttonY;
 					this.deleteW = w;
-					this.deleteH = cellH;
+					this.deleteH = buttonH;
 				}
+				this.addRenderableWidget(Button.builder(buttonText, button -> onKey(label))
+						.bounds(x, buttonY, w, buttonH)
+						.build());
 			}
 		}
 		addSignPuzzleControls();
@@ -265,7 +273,7 @@ public class CalculatorScreen extends Screen {
 				if (valueX + boxW > signLeft + signPanelWidth - 4) {
 					boxW = Math.max(16, signLeft + signPanelWidth - 4 - valueX);
 				}
-				EditBox valueBox = new EditBox(this.font, valueX, valueY, boxW, valueH, Component.literal("Value"));
+				EditBox valueBox = new SignValueBox(this.font, valueX, valueY, boxW, valueH);
 				valueBox.setMaxLength(24);
 				valueBox.setValue(this.signValues[line]);
 				final int lineIndex = line;
@@ -273,7 +281,8 @@ public class CalculatorScreen extends Screen {
 					this.signValues[lineIndex] = value;
 					solveSignPuzzle(false);
 				});
-				valueBox.setBordered(false);
+				valueBox.setBordered(true);
+				valueBox.setCentered(true);
 				valueBox.setTextColor(signValueInk());
 				valueBox.setTextColorUneditable(signValueInk());
 				this.signValueBoxes[line] = valueBox;
@@ -429,7 +438,8 @@ public class CalculatorScreen extends Screen {
 		}
 		for (EditBox box : this.signValueBoxes) {
 			if (box != null) {
-				box.setBordered(false);
+				box.setBordered(true);
+				box.setCentered(true);
 				box.setTextColor(signValueInk());
 				box.setTextColorUneditable(signValueInk());
 			}
@@ -620,9 +630,9 @@ public class CalculatorScreen extends Screen {
 			return;
 		}
 		float glyphW = Math.max(1, this.font.width("⌫"));
-		float glyphH = 9f;
-		float fit = Math.min((this.deleteW - 2) / (glyphW * 2.5f), (this.deleteH - 2) / (glyphH * 2.5f));
-		float scale = 2.5f * Math.min(1f, Math.max(0.4f, fit));
+		float glyphH = Math.max(1, this.font.lineHeight);
+		float fit = Math.min(this.deleteW / (glyphW * 2.5f), this.deleteH / (glyphH * 2.5f));
+		float scale = fit >= 1f ? 2.5f : 2.5f * Math.max(0.4f, fit);
 		int color = DisplaySettings.textColor();
 		int alpha = Math.round(DisplaySettings.widgetAlpha() * 255f);
 		color = (Math.max(0, Math.min(255, alpha)) << 24) | (color & 0x00FFFFFF);
@@ -630,7 +640,7 @@ public class CalculatorScreen extends Screen {
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(this.deleteX + this.deleteW / 2f, this.deleteY + this.deleteH / 2f);
 		graphics.pose().scale(scale);
-		graphics.centeredText(this.font, "⌫", 0, -4, color);
+		graphics.centeredText(this.font, "⌫", 0, -this.font.lineHeight / 2, color);
 		graphics.pose().popMatrix();
 		graphics.disableScissor();
 	}
@@ -726,6 +736,44 @@ public class CalculatorScreen extends Screen {
 	@Override
 	public boolean isPauseScreen() {
 		return false;
+	}
+
+	private static final class SignValueBox extends EditBox {
+		private static final Field BORDERED = borderedField();
+
+		private SignValueBox(net.minecraft.client.gui.Font font, int x, int y, int width, int height) {
+			super(font, x, y, width, height, Component.literal("Value"));
+		}
+
+		@Override
+		public void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+			if (BORDERED == null) {
+				super.extractWidgetRenderState(graphics);
+				return;
+			}
+			try {
+				BORDERED.setBoolean(this, false);
+				super.extractWidgetRenderState(graphics);
+			} catch (IllegalAccessException e) {
+				super.extractWidgetRenderState(graphics);
+			} finally {
+				try {
+					BORDERED.setBoolean(this, true);
+				} catch (IllegalAccessException ignored) {
+					this.setBordered(true);
+				}
+			}
+		}
+
+		private static Field borderedField() {
+			try {
+				Field field = EditBox.class.getDeclaredField("bordered");
+				field.setAccessible(true);
+				return field;
+			} catch (ReflectiveOperationException e) {
+				return null;
+			}
+		}
 	}
 
 	private record SignSlot(int line, int index, int x, int y, int w, int h) {
