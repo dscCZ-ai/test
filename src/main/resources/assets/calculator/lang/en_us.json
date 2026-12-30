@@ -1,0 +1,7 @@
+{
+	"key.category.calculator.calculator": "Calculator",
+	"key.calculator.open": "Open Calculator",
+	"calculator.screen.title": "Calculator",
+	"calculator.screen.hint": "C or Esc closes. GUI scale changes this menu size. ⚡ ∩ ★ are sign glyphs.",
+	"calculator.screen.copied": "Result copied. Paste with Ctrl+V."
+}
