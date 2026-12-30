@@ -54,6 +54,33 @@ class DisplaySettingsTest {
 	}
 
 	@Test
+	void displaySlidersChangeTextAndGlyphColors() {
+		DisplaySettings.reset();
+		int text = DisplaySettings.textColor();
+		int glyph = DisplaySettings.glyphColor();
+		DisplaySettings.setHue(0.1f);
+		assertTrue(DisplaySettings.textColor() != text);
+		assertTrue(DisplaySettings.glyphColor() != glyph);
+		DisplaySettings.reset();
+		DisplaySettings.setBrightness(0.2f);
+		int dimText = DisplaySettings.textColor();
+		int dimGlyph = DisplaySettings.glyphColor();
+		DisplaySettings.setBrightness(0.95f);
+		assertTrue(DisplaySettings.textColor() != dimText);
+		assertTrue(DisplaySettings.glyphColor() != dimGlyph);
+		DisplaySettings.reset();
+		DisplaySettings.setSaturation(0f);
+		int grayText = DisplaySettings.textColor();
+		DisplaySettings.setSaturation(1f);
+		assertTrue(DisplaySettings.textColor() != grayText);
+		DisplaySettings.reset();
+		DisplaySettings.setContrast(0.1f);
+		int lowContrast = DisplaySettings.textColor();
+		DisplaySettings.setContrast(0.95f);
+		assertTrue(DisplaySettings.textColor() != lowContrast);
+	}
+
+	@Test
 	void visibilityFadesGlyphs() {
 		DisplaySettings.reset();
 		DisplaySettings.setVisibility(1f);

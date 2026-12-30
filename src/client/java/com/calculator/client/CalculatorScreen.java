@@ -119,7 +119,13 @@ public class CalculatorScreen extends Screen {
 		int gridLeft = calcLeft + 8;
 		int cellW = Math.max(10, (calcWidth - 16 - GAP * 3) / 4);
 		int hintReserve = 18;
-		int cellH = Math.max(12, Math.min(BUTTON, (panelTop + panelHeight - hintReserve - gridTop - GAP * 5) / 6));
+		int keypadGap = GAP;
+		int availableKeypad = panelTop + panelHeight - hintReserve - gridTop;
+		int cellH = Math.min(BUTTON, (availableKeypad - keypadGap * 5) / 6);
+		if (cellH < 10) {
+			keypadGap = 1;
+			cellH = Math.max(6, (availableKeypad - keypadGap * 5) / 6);
+		}
 
 		for (int row = 0; row < keys.length; row++) {
 			for (int col = 0; col < keys[row].length; col++) {
@@ -128,7 +134,7 @@ public class CalculatorScreen extends Screen {
 					continue;
 				}
 				int x = gridLeft + col * (cellW + GAP);
-				int y = gridTop + row * (cellH + GAP);
+				int y = gridTop + row * (cellH + keypadGap);
 				int w = cellW;
 				if (label.equals("=")) {
 					w = cellW * 3 + GAP * 2;
@@ -181,12 +187,34 @@ public class CalculatorScreen extends Screen {
 	private void addSignPuzzleControls() {
 		int x = signLeft + 4;
 		int y = panelTop + 22;
-		int inner = Math.max(40, signPanelWidth - 8);
-		int slot = Math.max(12, Math.min(SIGN_SLOT, (inner - SIGN_OP * 2 - SIGN_GAP * 4) / 3));
-		int symbolsWidth = slot * 3 + SIGN_OP * 2 + SIGN_GAP * 4;
-		int valueW = Math.max(28, Math.min(40, inner - symbolsWidth - 4));
+		int inner = Math.max(24, signPanelWidth - 8);
+		int gap = inner < 68 ? 1 : SIGN_GAP;
+		int opW = Math.min(SIGN_OP, Math.max(6, inner / 8));
+		int slot = Math.max(4, Math.min(SIGN_SLOT, (inner - opW * 2 - gap * 4) / 3));
+		while (slot * 3 + opW * 2 + gap * 4 > inner && (slot > 3 || opW > 4 || gap > 0)) {
+			if (gap > 0) {
+				gap--;
+			} else if (opW > 4) {
+				opW--;
+			} else {
+				slot--;
+			}
+		}
+		int symbolsWidth = slot * 3 + opW * 2 + gap * 4;
+		int valueW = Math.max(20, Math.min(40, inner - symbolsWidth - 4));
 		this.signValuesStacked = symbolsWidth + 4 + valueW > inner;
-		int rowStep = this.signValuesStacked ? 40 : 28;
+		int slotH = panelHeight < 200 ? 14 : 18;
+		int valueH = slotH;
+		int rowStep = this.signValuesStacked ? slotH + valueH + 4 : slotH + 10;
+		int resultReserve = 28;
+		int maxRows = Math.max(48, panelTop + panelHeight - 8 - resultReserve - 16 - y);
+		if (3 * rowStep > maxRows) {
+			rowStep = Math.max(this.signValuesStacked ? 22 : 16, maxRows / 3);
+		}
+		if (this.signValuesStacked && rowStep < slotH + valueH + 2) {
+			slotH = Math.max(10, (rowStep - 2) / 2);
+			valueH = slotH;
+		}
 		for (int line = 0; line < 3; line++) {
 			int rowY = y + line * rowStep;
 			int cursor = x;
@@ -199,31 +227,33 @@ public class CalculatorScreen extends Screen {
 								current
 						)
 						.withValues(SIGN_CHOICES)
-						.create(cursor, rowY, slot, 18, Component.empty(), (button, symbol) -> {
+						.create(cursor, rowY, slot, slotH, Component.empty(), (button, symbol) -> {
 							this.signSymbols[lineIndex][symbolIndex] = symbol;
 							solveSignPuzzle(false);
+							refocusExpression();
 						}));
-				this.signSlots.add(new SignSlot(line, slotIndex, cursor, rowY, slot, 18));
-				cursor += slot + SIGN_GAP;
+				this.signSlots.add(new SignSlot(line, slotIndex, cursor, rowY, slot, slotH));
+				cursor += slot + gap;
 				if (slotIndex < 2) {
 					final int operatorIndex = slotIndex;
 					int operatorX = cursor;
 					this.addRenderableWidget(Button.builder(Component.empty(), button -> {
 						this.signOperators[lineIndex][operatorIndex] *= -1;
 						solveSignPuzzle(false);
-					}).bounds(operatorX, rowY, SIGN_OP, 18).build());
-					this.operatorSlots.add(new OperatorSlot(line, operatorIndex, operatorX, rowY, SIGN_OP, 18));
-					cursor += SIGN_OP + SIGN_GAP;
+						refocusExpression();
+					}).bounds(operatorX, rowY, opW, slotH).build());
+					this.operatorSlots.add(new OperatorSlot(line, operatorIndex, operatorX, rowY, opW, slotH));
+					cursor += opW + gap;
 				}
 			}
 			if (line < 2) {
 				int valueX = this.signValuesStacked ? x : x + symbolsWidth + 4;
-				int valueY = this.signValuesStacked ? rowY + 20 : rowY;
-				int boxW = this.signValuesStacked ? Math.min(inner, Math.max(28, symbolsWidth)) : valueW;
+				int valueY = this.signValuesStacked ? rowY + slotH + 2 : rowY;
+				int boxW = this.signValuesStacked ? Math.min(inner, Math.max(20, symbolsWidth)) : valueW;
 				if (valueX + boxW > signLeft + signPanelWidth - 4) {
-					boxW = Math.max(20, signLeft + signPanelWidth - 4 - valueX);
+					boxW = Math.max(16, signLeft + signPanelWidth - 4 - valueX);
 				}
-				EditBox valueBox = new EditBox(this.font, valueX, valueY, boxW, 18, Component.literal("Value"));
+				EditBox valueBox = new EditBox(this.font, valueX, valueY, boxW, valueH, Component.literal("Value"));
 				valueBox.setMaxLength(24);
 				valueBox.setValue(this.signValues[line]);
 				final int lineIndex = line;
@@ -236,9 +266,12 @@ public class CalculatorScreen extends Screen {
 				this.addRenderableWidget(valueBox);
 			}
 		}
-		this.signSolveY = y + 3 * rowStep;
-		this.addRenderableWidget(Button.builder(Component.translatable("calculator.signs.solve"), button -> solveSignPuzzle(true))
-				.bounds(x, this.signSolveY, Math.max(40, signPanelWidth - 12), 16)
+		this.signSolveY = Math.min(y + 3 * rowStep, panelTop + panelHeight - resultReserve - 16);
+		this.addRenderableWidget(Button.builder(Component.translatable("calculator.signs.solve"), button -> {
+					solveSignPuzzle(true);
+					refocusExpression();
+				})
+				.bounds(x, this.signSolveY, Math.max(24, Math.min(signPanelWidth - 12, inner)), 16)
 				.build());
 	}
 
@@ -443,25 +476,25 @@ public class CalculatorScreen extends Screen {
 		int resultY = this.panelTop + 44;
 		int color = this.lastValid ? DisplaySettings.validColor() : DisplaySettings.invalidColor();
 		if (!this.calculationLine.isEmpty()) {
-			graphics.text(this.font, trimToWidth(this.calculationLine), this.calcLeft + 8, resultY, DisplaySettings.textColor(), false);
+			graphics.text(this.font, trimToWidth(this.calculationLine), this.calcLeft + 8, resultY, DisplaySettings.textColor(), true);
 			resultY += 10;
 		}
 		if (!this.resultLine.isEmpty() && (this.calculationLine.isEmpty() || !this.lastValid)) {
-			graphics.text(this.font, trimToWidth(this.resultLine), this.calcLeft + 8, resultY, color, false);
+			graphics.text(this.font, trimToWidth(this.resultLine), this.calcLeft + 8, resultY, color, true);
 			resultY += 10;
 		}
 		if (this.copiedToClipboard) {
-			graphics.text(this.font, Component.translatable("calculator.screen.copied"), this.calcLeft + 8, resultY, DisplaySettings.validColor(), false);
+			graphics.text(this.font, Component.translatable("calculator.screen.copied"), this.calcLeft + 8, resultY, DisplaySettings.validColor(), true);
 		}
 
-		int signResultY = this.signSolveY + 20;
+		int signResultY = Math.min(this.signSolveY + 20, this.panelTop + this.panelHeight - 22);
 		int signColor = this.signValid ? DisplaySettings.validColor() : DisplaySettings.invalidColor();
 		if (!this.signResultLine.isEmpty()) {
-			graphics.text(this.font, trimSign(this.signResultLine), this.signLeft + 6, signResultY, signColor, false);
+			graphics.text(this.font, trimSign(this.signResultLine), this.signLeft + 6, signResultY, signColor, true);
 			signResultY += 10;
 		}
 		if (this.signCopiedToClipboard) {
-			graphics.text(this.font, Component.translatable("calculator.screen.copied"), this.signLeft + 6, signResultY, DisplaySettings.validColor(), false);
+			graphics.text(this.font, Component.translatable("calculator.screen.copied"), this.signLeft + 6, Math.min(signResultY, this.panelTop + this.panelHeight - 12), DisplaySettings.validColor(), true);
 		}
 
 		graphics.centeredText(
@@ -495,7 +528,7 @@ public class CalculatorScreen extends Screen {
 	}
 
 	private void drawSignGlyph(GuiGraphicsExtractor graphics, int buttonX, int buttonY, int buttonW, int buttonH, int atlasX) {
-		int size = Math.max(8, Math.min(SIGN_GLYPH, Math.min(buttonW, buttonH) - 4));
+		int size = Math.max(6, Math.min(SIGN_GLYPH, Math.min(buttonW, buttonH) - 2));
 		int x = buttonX + (buttonW - size) / 2;
 		int y = buttonY + (buttonH - size) / 2;
 		graphics.blit(

@@ -115,6 +115,18 @@ class SignEquationSolverTest {
 	}
 
 	@Test
+	void refusesTwoQuestionMarksOnLineThree() {
+		SignEquationSolver.Solution solution = SignEquationSolver.solve(
+				line("⚡", 1, "⚡", 1, "⚡", "45"),
+				line("🌈", 1, "🌈", 1, "🌈", "31"),
+				line("⚡", 1, "?", 1, "?", "")
+		);
+		assertFalse(solution.valid());
+		assertEquals("Line 3 has more than one missing symbol.", solution.message());
+		assertTrue(solution.missingValue().isEmpty());
+	}
+
+	@Test
 	void refusesToSolveWhenLineThreeMixesQuestionMarkWithAnUnknownGlyph() {
 		SignEquationSolver.Solution solution = SignEquationSolver.solve(
 				line("A", 1, "B", 1, "B", "10"),

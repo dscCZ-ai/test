@@ -66,10 +66,11 @@ public final class SignEquationSolver {
 				known.put(entry.getKey(), entry.getValue());
 			}
 
-			Set<String> unknowns = unknownSymbols(line3, known);
-			if (unknowns.size() > 1) {
+			int missingSlots = missingSlotCount(line3, known);
+			if (missingSlots > 1) {
 				return Solution.invalid("Line 3 has more than one missing symbol.");
 			}
+			Set<String> unknowns = unknownSymbols(line3, known);
 			if (unknowns.size() == 1) {
 				String missing = unknowns.iterator().next();
 				if (!UNKNOWN.equals(missing)) {
@@ -265,6 +266,16 @@ public final class SignEquationSolver {
 			}
 		}
 		return unknowns;
+	}
+
+	private static int missingSlotCount(Line line, Map<String, Double> known) {
+		int missing = 0;
+		for (String symbol : line.symbols) {
+			if (symbol == null || symbol.isBlank() || UNKNOWN.equals(symbol) || !known.containsKey(symbol)) {
+				missing++;
+			}
+		}
+		return missing;
 	}
 
 	private static boolean allKnown(Line line, Map<String, Double> known) {

@@ -183,19 +183,19 @@ public final class DisplaySettings {
 	}
 
 	public static int textColor() {
-		return withAlpha(lightTheme ? 0xFF1A1A22 : 0xFFF4F4F8, visibilityAlpha());
+		return tinted(visibilityAlpha(), lightTheme ? 0.16f : 0.90f, saturation);
 	}
 
 	public static int mutedTextColor() {
-		return withAlpha(lightTheme ? 0xFF3A3A48 : 0xFFC8C8D4, visibilityAlpha());
+		return tinted(visibilityAlpha(), lightTheme ? 0.28f : 0.78f, saturation * 0.75f);
 	}
 
 	public static int validColor() {
-		return withAlpha(lightTheme ? 0xFF146C2E : 0xFFB8F0B8, visibilityAlpha());
+		return hsl(visibilityAlpha(), wrapHue(hue + 0.18f), Math.min(1f, saturation + 0.25f), applyContrast(lightTheme ? 0.28f : 0.72f));
 	}
 
 	public static int invalidColor() {
-		return withAlpha(lightTheme ? 0xFF9B1C1C : 0xFFFFC0C0, visibilityAlpha());
+		return hsl(visibilityAlpha(), wrapHue(hue - 0.08f), Math.min(1f, saturation + 0.35f), applyContrast(lightTheme ? 0.32f : 0.70f));
 	}
 
 	public static int previewColor() {
@@ -203,7 +203,12 @@ public final class DisplaySettings {
 	}
 
 	public static int glyphColor() {
-		return withAlpha(0xFFFFFFFF, visibilityAlpha());
+		return tinted(visibilityAlpha(), 0.62f + brightness * 0.32f, Math.max(0.15f, saturation));
+	}
+
+	private static int tinted(int alpha, float baseLightness, float tintSaturation) {
+		float lightness = applyContrast(clamp(baseLightness + (brightness - 0.5f) * 0.28f, 0.08f, 0.96f));
+		return hsl(alpha, hue, clamp01(tintSaturation), lightness);
 	}
 
 	public static float panelLightness() {
