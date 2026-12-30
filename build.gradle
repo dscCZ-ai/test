@@ -3,6 +3,11 @@ plugins {
 	id 'maven-publish'
 }
 
+version = project.minecraft_version
+base {
+	archivesName = "calculator"
+}
+
 repositories {
 }
 
@@ -53,10 +58,15 @@ test {
 jar {
 	def projectName = project.name
 	inputs.property "projectName", projectName
+	archiveFileName = "calculator-${project.minecraft_version}.jar"
 
 	from("LICENSE") {
 		rename { "${it}_$projectName" }
 	}
+}
+
+tasks.named("sourcesJar", Jar) {
+	archiveFileName = "calculator-${project.minecraft_version}-sources.jar"
 }
 
 publishing {

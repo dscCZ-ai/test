@@ -14,6 +14,7 @@ Fabric client mod for Minecraft **26.4**. Press **C** in-game to open an interac
 - Invalid-case messages are not copied
 - Sign-style expressions with lightning `⚡`, rainbow arc `🌈`, and star `★`
 - The menu is laid out in Minecraft GUI coordinates, so **GUI Scale** changes its on-screen size
+- Display settings on the left of the menu: brightness, saturation, visibility, contrast, opacity, hue, and light/dark theme. Visibility changes how much of the calculator GUI is shown
 
 ## Requirements
 
@@ -29,7 +30,7 @@ Minecraft 26.4.1 is a later hotfix. This mod targets 26.4 (`minecraft` `~26.4` i
 1. Install [Fabric Loader](https://fabricmc.net/use/installer/) for Minecraft 26.4.
 2. Put [Fabric API](https://modrinth.com/mod/fabric-api) for 26.4 in the `mods` folder.
 3. Build this project (`./gradlew build`) or use the produced jar.
-4. Copy `build/libs/calculator-1.0.0.jar` into `.minecraft/mods`.
+4. Copy `build/libs/calculator-26.4.jar` into `.minecraft/mods`.
 5. Launch the Fabric 26.4 profile, join a world, and press **C**.
 
 Change the menu size with Options → Video Settings → GUI Scale.
@@ -42,7 +43,7 @@ After a valid calculation, the result is already on the clipboard. Open chat or 
 ./gradlew build
 ```
 
-The playable jar is `build/libs/calculator-1.0.0.jar`. Ignore `calculator-1.0.0-sources.jar`.
+The playable jar is `build/libs/calculator-26.4.jar`. Ignore `calculator-26.4-sources.jar`.
 
 ## Math rules
 

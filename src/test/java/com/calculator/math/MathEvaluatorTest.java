@@ -103,14 +103,32 @@ class MathEvaluatorTest {
 	}
 
 	@Test
+	void keepsFullTinyPlainDecimalResults() {
+		Evaluation evaluation = MathEvaluator.evaluate("1 ÷ (10 ^ 300)");
+		assertTrue(evaluation.valid());
+		assertTrue(evaluation.resultText().length() > 256);
+		assertTrue(evaluation.resultText().startsWith("0.000"));
+		assertFalse(evaluation.resultText().contains("e"));
+		assertEquals(evaluation.resultText(), MathEvaluator.evaluate(evaluation.resultText()).resultText());
+		assertEquals(MathEvaluator.plainDecimal(1.0e-300), evaluation.resultText());
+	}
+
+	@Test
 	void evaluatesRealCubeRootOfNegative() {
 		assertEquals("-2", MathEvaluator.evaluate("(-8) ^ (1 ÷ 3)").resultText());
 		assertEquals("-1", MathEvaluator.evaluate("(-1) ^ (1 ÷ 33)").resultText());
+		assertEquals("-1", MathEvaluator.evaluate("(-1) ^ (317811 ÷ 514229)").resultText());
 		Evaluation evenRoot = MathEvaluator.evaluate("(-8) ^ (1 ÷ 2)");
 		assertFalse(evenRoot.valid());
 		assertEquals(MathEvaluator.NO_REAL_RESULT, evenRoot.resultText());
 		Evaluation evenHighRoot = MathEvaluator.evaluate("(-1) ^ (1 ÷ 34)");
 		assertFalse(evenHighRoot.valid());
 		assertEquals(MathEvaluator.NO_REAL_RESULT, evenHighRoot.resultText());
+		Evaluation irrational = MathEvaluator.evaluate("(-8) ^ √2");
+		assertFalse(irrational.valid());
+		assertEquals(MathEvaluator.NO_REAL_RESULT, irrational.resultText());
+		Evaluation irrationalOdd = MathEvaluator.evaluate("(-8) ^ √3");
+		assertFalse(irrationalOdd.valid());
+		assertEquals(MathEvaluator.NO_REAL_RESULT, irrationalOdd.resultText());
 	}
 }

@@ -65,13 +65,14 @@ public final class MathEvaluator {
 			end--;
 		}
 		String formatted = text.substring(0, end);
-		if ((formatted.equals("0") || formatted.equals("-0")) && value != 0.0d) {
+		if (value != 0.0d && (formatted.equals("0") || formatted.equals("-0")
+				|| Double.parseDouble(formatted) != value)) {
 			return plainDecimal(value);
 		}
 		return formatted;
 	}
 
-	private static String plainDecimal(double value) {
+	static String plainDecimal(double value) {
 		String text = java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
 		if (text.equals("0") || text.equals("-0") || text.equals("-0.0")) {
 			return Double.toString(value);
@@ -495,14 +496,20 @@ public final class MathEvaluator {
 	}
 
 	private static long[] approximateFraction(double value) {
+		if (!Double.isFinite(value)) {
+			return null;
+		}
 		double sign = value < 0.0d ? -1.0d : 1.0d;
 		double x = Math.abs(value);
 		long h0 = 0;
 		long k0 = 1;
 		long h1 = 1;
 		long k1 = 0;
-		for (int i = 0; i < 16; i++) {
+		for (int i = 0; i < 64; i++) {
 			long a = (long) Math.floor(x);
+			if (a < 0L || (h1 != 0L && a > (Long.MAX_VALUE - h0) / h1) || (k1 != 0L && a > (Long.MAX_VALUE - k0) / k1)) {
+				break;
+			}
 			long h2 = a * h1 + h0;
 			long k2 = a * k1 + k0;
 			if (k2 > 1_000_000L) {
@@ -512,12 +519,21 @@ public final class MathEvaluator {
 			k0 = k1;
 			h1 = h2;
 			k1 = k2;
-			if (Math.abs(x - a) < 1.0e-12) {
+			double remainder = x - a;
+			if (remainder <= Math.ulp(Math.max(1.0d, x)) * 4.0d) {
 				break;
 			}
-			x = 1.0d / (x - a);
+			x = 1.0d / remainder;
+			if (!Double.isFinite(x)) {
+				break;
+			}
 		}
-		if (k1 == 0 || Math.abs(Math.abs(value) - (double) h1 / (double) k1) > 1.0e-9) {
+		if (k1 == 0L) {
+			return null;
+		}
+		double reconstructed = (double) h1 / (double) k1;
+		double original = Math.abs(value);
+		if (reconstructed != original && Math.abs(original - reconstructed) > Math.ulp(original)) {
 			return null;
 		}
 		return new long[] {(long) (sign * h1), k1};
