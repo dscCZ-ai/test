@@ -127,7 +127,9 @@ public class CalculatorScreen extends Screen {
 		int hintReserve = 18;
 		int keypadGap = GAP;
 		int availableKeypad = panelTop + panelHeight - hintReserve - gridTop;
-		int cellH = Math.min(BUTTON, (availableKeypad - keypadGap * 5) / 6);
+		int deleteIcon = Math.round(this.font.lineHeight * 2.5f);
+		int maxCellH = Math.max(BUTTON, deleteIcon);
+		int cellH = Math.min(maxCellH, (availableKeypad - keypadGap * 5) / 6);
 		if (cellH < 10) {
 			keypadGap = 1;
 			cellH = Math.max(6, (availableKeypad - keypadGap * 5) / 6);
@@ -630,7 +632,7 @@ public class CalculatorScreen extends Screen {
 		float glyphW = Math.max(1, this.font.width("⌫"));
 		float glyphH = Math.max(1, this.font.lineHeight);
 		float fit = Math.min(this.deleteW / (glyphW * 2.5f), this.deleteH / (glyphH * 2.5f));
-		float scale = fit >= 1f ? 2.5f : 2.5f * Math.max(0.4f, fit);
+		float scale = fit >= 1f ? 2.5f : 2.5f * fit;
 		int color = DisplaySettings.textColor();
 		int alpha = Math.round(DisplaySettings.widgetAlpha() * 255f);
 		color = (Math.max(0, Math.min(255, alpha)) << 24) | (color & 0x00FFFFFF);
