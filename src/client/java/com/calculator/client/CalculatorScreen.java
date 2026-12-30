@@ -179,11 +179,12 @@ public class CalculatorScreen extends Screen {
 	}
 
 	private void addSignPuzzleControls() {
-		int x = signLeft + 6;
+		int x = signLeft + 4;
 		int y = panelTop + 22;
-		int slot = 18;
-		int opW = 14;
-		int valueW = Math.max(36, signPanelWidth - 12 - slot * 3 - opW * 2 - 10);
+		int inner = Math.max(40, signPanelWidth - 8);
+		int slot = Math.max(10, Math.min(18, (inner - 28) / 5));
+		int opW = Math.max(10, Math.min(14, slot - 2));
+		int valueW = Math.max(16, inner - slot * 3 - opW * 2 - 8);
 		for (int line = 0; line < 3; line++) {
 			int rowY = y + line * 28;
 			int cursor = x;
@@ -221,7 +222,7 @@ public class CalculatorScreen extends Screen {
 					cursor += opW + 2;
 				}
 			}
-			EditBox valueBox = new EditBox(this.font, cursor + 8, rowY, valueW, 18, Component.literal("Value"));
+			EditBox valueBox = new EditBox(this.font, Math.min(cursor + 4, signLeft + signPanelWidth - valueW - 4), rowY, valueW, 18, Component.literal("Value"));
 			valueBox.setMaxLength(24);
 			valueBox.setValue(this.signValues[line]);
 			final int lineIndex = line;
@@ -318,6 +319,7 @@ public class CalculatorScreen extends Screen {
 		this.signResultLine = solution.message();
 		this.signCopiedToClipboard = false;
 		if (copy && solution.valid() && !solution.missingValue().isEmpty()) {
+			this.copiedToClipboard = false;
 			copySignResult(solution.missingValue());
 		}
 	}

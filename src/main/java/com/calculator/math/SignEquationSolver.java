@@ -158,18 +158,35 @@ public final class SignEquationSolver {
 			}
 			matrix[r][n] = parseValue(line.valueText);
 		}
-		double[] solved = gaussian(matrix, n);
-		if (solved == null) {
+		SolveResult solved = gaussian(matrix, n);
+		if (solved.conflict) {
 			return null;
+		}
+		if (solved.values == null) {
+			return Map.of();
 		}
 		Map<String, Double> values = new LinkedHashMap<>();
 		for (int i = 0; i < n; i++) {
-			values.put(vars.get(i), solved[i]);
+			values.put(vars.get(i), solved.values[i]);
 		}
 		return values;
 	}
 
-	private static double[] gaussian(double[][] input, int n) {
+	private record SolveResult(double[] values, boolean conflict) {
+		static SolveResult solved(double[] values) {
+			return new SolveResult(values, false);
+		}
+
+		static SolveResult insufficient() {
+			return new SolveResult(null, false);
+		}
+
+		static SolveResult conflicting() {
+			return new SolveResult(null, true);
+		}
+	}
+
+	private static SolveResult gaussian(double[][] input, int n) {
 		int rows = input.length;
 		double[][] a = new double[rows][n + 1];
 		for (int r = 0; r < rows; r++) {
@@ -206,19 +223,19 @@ public final class SignEquationSolver {
 			pivotCol[rank] = col;
 			rank++;
 		}
+		for (int r = rank; r < rows; r++) {
+			if (Math.abs(a[r][n]) > 1.0e-8) {
+				return SolveResult.conflicting();
+			}
+		}
 		if (rank < n) {
-			return null;
+			return SolveResult.insufficient();
 		}
 		double[] result = new double[n];
 		for (int i = 0; i < n; i++) {
 			result[pivotCol[i]] = a[i][n];
 		}
-		for (int r = rank; r < rows; r++) {
-			if (Math.abs(a[r][n]) > 1.0e-8) {
-				return null;
-			}
-		}
-		return result;
+		return SolveResult.solved(result);
 	}
 
 	private static Double solveMissing(Line line, Map<String, Double> known, String missing, double lineValue) {

@@ -104,6 +104,17 @@ class SignEquationSolverTest {
 	}
 
 	@Test
+	void treatsRepeatedDependentLinesAsInsufficientRatherThanConflict() {
+		SignEquationSolver.Solution solution = SignEquationSolver.solve(
+				line("A", 1, "B", 1, "B", "10"),
+				line("A", 1, "B", 1, "B", "10"),
+				line("A", 1, "B", 1, "?", "10")
+		);
+		assertFalse(solution.valid());
+		assertFalse(solution.message().toLowerCase().contains("conflict"));
+	}
+
+	@Test
 	void doesNotInventAMissingValueWithoutEnoughInformation() {
 		SignEquationSolver.Solution solution = SignEquationSolver.solve(
 				line("⚡", 1, "⚡", 1, "⚡", "45"),
