@@ -58,6 +58,52 @@ class SignEquationSolverTest {
 	}
 
 	@Test
+	void learnsUnknownLineThreeSymbolBeforeSolvingQuestionMark() {
+		SignEquationSolver.Solution solution = SignEquationSolver.solve(
+				line("A", 1, "A", 1, "A", "12"),
+				line("A", 1, "B", 1, "B", "14"),
+				line("B", 1, "?", 1, "A", "12")
+		);
+		assertTrue(solution.valid());
+		assertEquals("5", solution.symbolValues().get("B"));
+		assertEquals("3", solution.missingValue());
+	}
+
+	@Test
+	void rejectsAContradictoryKnownThirdLine() {
+		SignEquationSolver.Solution solution = SignEquationSolver.solve(
+				line("⚡", 1, "⚡", 1, "⚡", "45"),
+				line("🌈", 1, "🌈", 1, "🌈", "31"),
+				line("⚡", 1, "⚡", 1, "⚡", "10")
+		);
+		assertFalse(solution.valid());
+		assertEquals("The third line does not match the known symbol values.", solution.message());
+	}
+
+	@Test
+	void reportsAClearTotalWhenTheThirdValueIsBlank() {
+		SignEquationSolver.Solution solution = SignEquationSolver.solve(
+				line("⚡", 1, "⚡", 1, "⚡", "45"),
+				line("🌈", 1, "🌈", 1, "🌈", "31"),
+				line("⚡", 1, "🌈", 1, "⚡", "")
+		);
+		assertTrue(solution.valid());
+		assertEquals("Line 3 = 121/3", solution.message());
+		assertFalse(solution.message().startsWith(" ="));
+	}
+
+	@Test
+	void rejectsConflictingTeachingLines() {
+		SignEquationSolver.Solution solution = SignEquationSolver.solve(
+				line("⚡", 1, "⚡", 1, "⚡", "45"),
+				line("⚡", 1, "⚡", 1, "⚡", "30"),
+				line("⚡", 1, "⚡", 1, "?", "15")
+		);
+		assertFalse(solution.valid());
+		assertEquals("The first two lines give conflicting values for the same symbol.", solution.message());
+	}
+
+	@Test
 	void doesNotInventAMissingValueWithoutEnoughInformation() {
 		SignEquationSolver.Solution solution = SignEquationSolver.solve(
 				line("⚡", 1, "⚡", 1, "⚡", "45"),

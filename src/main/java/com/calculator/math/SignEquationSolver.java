@@ -13,6 +13,7 @@ import java.util.Set;
  */
 public final class SignEquationSolver {
 	public static final String UNKNOWN = "?";
+	private static final double EPSILON = 1.0e-9;
 
 	private SignEquationSolver() {
 	}
@@ -43,30 +44,30 @@ public final class SignEquationSolver {
 	public static Solution solve(Line line1, Line line2, Line line3) {
 		try {
 			Map<String, Double> known = new LinkedHashMap<>();
-			boolean learned = learnFrom(line1, known) | learnFrom(line2, known);
+			Boolean learned1 = learnFrom(line1, known);
+			Boolean learned2 = learnFrom(line2, known);
+			if (learned1 == null || learned2 == null) {
+				return Solution.invalid("The first two lines give conflicting values for the same symbol.");
+			}
+			boolean learned = Boolean.TRUE.equals(learned1) || Boolean.TRUE.equals(learned2);
 			if (!learned && parseValue(line1.valueText) == null && parseValue(line2.valueText) == null) {
 				return Solution.invalid("Enter values for the first two lines.");
 			}
 
 			Double line3Value = parseValue(line3.valueText);
-			String missing = missingSymbol(line3, known);
-			if (missing != null && line3Value != null) {
-				Double solved = solveMissing(line3, known, missing, line3Value);
-				if (solved == null) {
-					return Solution.invalid("This calculation is undefined.");
+			Map<String, Double> system = solveSystem(List.of(line1, line2));
+			if (system == null) {
+				return Solution.invalid("The sign lines give conflicting values for the same symbol.");
+			}
+			for (Map.Entry<String, Double> entry : system.entrySet()) {
+				Double previous = known.get(entry.getKey());
+				if (previous != null && Math.abs(previous - entry.getValue()) > EPSILON) {
+					return Solution.invalid("The sign lines give conflicting values for the same symbol.");
 				}
-				known.put(missing, solved);
-				return success(missing, solved, known);
+				known.put(entry.getKey(), entry.getValue());
 			}
 
-			if (line3Value != null) {
-				learnFrom(line3, known);
-			}
-
-			Map<String, Double> system = solveSystem(List.of(line1, line2, line3));
-			known.putAll(system);
-
-			missing = missingSymbol(line3, known);
+			String missing = missingSymbol(line3, known);
 			if (missing != null) {
 				if (line3Value == null) {
 					return Solution.invalid("Enter the third line value to find the missing symbol.");
@@ -81,12 +82,15 @@ public final class SignEquationSolver {
 
 			if (allKnown(line3, known)) {
 				double total = evaluate(line3, known);
-				String resultSymbol = firstUnknownName(line3, known);
 				if (line3Value == null) {
-					return new Solution(true, formatKnown(known) + " Line 3 = " + MathEvaluator.formatNumber(total),
-							"", MathEvaluator.formatNumber(total), formatMap(known));
+					String formatted = MathEvaluator.formatNumber(total);
+					return new Solution(true, "Line 3 = " + formatted, "", formatted, formatMap(known));
 				}
-				return success(resultSymbol, known.getOrDefault(resultSymbol, total), known);
+				if (Math.abs(total - line3Value) > EPSILON) {
+					return Solution.invalid("The third line does not match the known symbol values.");
+				}
+				String formatted = MathEvaluator.formatNumber(total);
+				return new Solution(true, "Line 3 = " + formatted, "", formatted, formatMap(known));
 			}
 
 			if (!known.isEmpty()) {
@@ -104,7 +108,11 @@ public final class SignEquationSolver {
 		return new Solution(true, name + " = " + formatted, name, formatted, formatMap(known));
 	}
 
-	private static boolean learnFrom(Line line, Map<String, Double> known) {
+	/**
+	 * @return true if a value was learned, false if the line did not teach a single symbol,
+	 *         null if the line conflicts with a previously learned value
+	 */
+	private static Boolean learnFrom(Line line, Map<String, Double> known) {
 		Double value = parseValue(line.valueText);
 		if (value == null) {
 			return false;
@@ -116,7 +124,12 @@ public final class SignEquationSolver {
 			if (coefficient == 0) {
 				return false;
 			}
-			known.put(symbol, value / coefficient);
+			double learned = value / coefficient;
+			Double previous = known.get(symbol);
+			if (previous != null && Math.abs(previous - learned) > EPSILON) {
+				return null;
+			}
+			known.put(symbol, learned);
 			return true;
 		}
 		return false;
@@ -147,7 +160,7 @@ public final class SignEquationSolver {
 		}
 		double[] solved = gaussian(matrix, n);
 		if (solved == null) {
-			return Map.of();
+			return null;
 		}
 		Map<String, Double> values = new LinkedHashMap<>();
 		for (int i = 0; i < n; i++) {
@@ -259,15 +272,6 @@ public final class SignEquationSolver {
 			total += sign * known.get(line.symbols[i]);
 		}
 		return total;
-	}
-
-	private static String firstUnknownName(Line line, Map<String, Double> known) {
-		for (String symbol : line.symbols) {
-			if (!known.containsKey(symbol)) {
-				return symbol;
-			}
-		}
-		return line.symbols[2];
 	}
 
 	private static boolean containsUnknown(Line line) {

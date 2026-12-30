@@ -49,6 +49,7 @@ public class CalculatorScreen extends Screen {
 	private String calculationLine = "";
 	private boolean lastValid = true;
 	private boolean copiedToClipboard = false;
+	private boolean signCopiedToClipboard = false;
 
 	private final String[][] signSymbols = {
 			{SignSymbols.LIGHTNING, SignSymbols.LIGHTNING, SignSymbols.LIGHTNING},
@@ -112,8 +113,9 @@ public class CalculatorScreen extends Screen {
 
 		int gridTop = boxY + 42;
 		int gridLeft = calcLeft + 8;
-		int cellW = (calcWidth - 16 - GAP * 3) / 4;
-		int cellH = Math.max(14, Math.min(BUTTON, (panelTop + panelHeight - 10 - gridTop - GAP * 7) / 8));
+		int cellW = Math.max(10, (calcWidth - 16 - GAP * 3) / 4);
+		int hintReserve = 18;
+		int cellH = Math.max(12, Math.min(BUTTON, (panelTop + panelHeight - hintReserve - gridTop - GAP * 7) / 8));
 
 		for (int row = 0; row < keys.length; row++) {
 			for (int col = 0; col < keys[row].length; col++) {
@@ -237,15 +239,20 @@ public class CalculatorScreen extends Screen {
 	}
 
 	private void layoutPanel() {
-		this.panelWidth = Math.min(PANEL_WIDTH, Math.max(360, this.width - 16));
-		this.panelHeight = Math.min(PANEL_HEIGHT, Math.max(180, this.height - 16));
-		this.panelLeft = (this.width - this.panelWidth) / 2;
-		this.panelTop = (this.height - this.panelHeight) / 2;
-		this.settingsWidth = Math.min(SETTINGS_WIDTH, Math.max(100, this.panelWidth / 4));
-		this.signPanelWidth = Math.min(SIGN_WIDTH, Math.max(150, this.panelWidth / 3));
+		int availableWidth = Math.max(1, this.width - 8);
+		this.panelWidth = Math.min(PANEL_WIDTH, availableWidth);
+		this.panelHeight = Math.min(PANEL_HEIGHT, Math.max(160, this.height - 8));
+		this.panelLeft = Math.max(0, (this.width - this.panelWidth) / 2);
+		this.panelTop = Math.max(0, (this.height - this.panelHeight) / 2);
+		this.settingsWidth = Math.max(56, this.panelWidth * SETTINGS_WIDTH / PANEL_WIDTH);
+		this.signPanelWidth = Math.max(72, this.panelWidth * SIGN_WIDTH / PANEL_WIDTH);
+		if (this.settingsWidth + this.signPanelWidth >= this.panelWidth - 48) {
+			this.settingsWidth = Math.max(48, this.panelWidth / 4);
+			this.signPanelWidth = Math.max(64, this.panelWidth / 3);
+		}
 		this.calcLeft = this.panelLeft + this.settingsWidth;
 		this.signLeft = this.panelLeft + this.panelWidth - this.signPanelWidth;
-		this.calcWidth = this.signLeft - this.calcLeft;
+		this.calcWidth = Math.max(48, this.signLeft - this.calcLeft);
 	}
 
 	private void onKey(String label) {
@@ -296,6 +303,7 @@ public class CalculatorScreen extends Screen {
 		this.calculationLine = evaluation.calculationLine();
 		this.resultLine = evaluation.resultText();
 		this.copiedToClipboard = false;
+		this.signCopiedToClipboard = false;
 		if (evaluation.valid()) {
 			this.expression = evaluation.resultText();
 			copyValidResult(evaluation.resultText());
@@ -307,11 +315,10 @@ public class CalculatorScreen extends Screen {
 				signLine(0), signLine(1), signLine(2)
 		);
 		this.signValid = solution.valid();
-		this.signResultLine = solution.valid()
-				? (solution.missingValue().isEmpty() ? solution.message() : solution.missingSymbol() + " = " + solution.missingValue())
-				: solution.message();
+		this.signResultLine = solution.message();
+		this.signCopiedToClipboard = false;
 		if (copy && solution.valid() && !solution.missingValue().isEmpty()) {
-			copyValidResult(solution.missingValue());
+			copySignResult(solution.missingValue());
 		}
 	}
 
@@ -329,6 +336,14 @@ public class CalculatorScreen extends Screen {
 		}
 		this.minecraft.keyboardHandler.setClipboard(result);
 		this.copiedToClipboard = true;
+	}
+
+	private void copySignResult(String result) {
+		if (result == null || result.isBlank() || this.minecraft == null) {
+			return;
+		}
+		this.minecraft.keyboardHandler.setClipboard(result);
+		this.signCopiedToClipboard = true;
 	}
 
 	private void syncBox() {
@@ -438,6 +453,10 @@ public class CalculatorScreen extends Screen {
 		int signColor = this.signValid ? DisplaySettings.validColor() : DisplaySettings.invalidColor();
 		if (!this.signResultLine.isEmpty()) {
 			graphics.text(this.font, trimSign(this.signResultLine), this.signLeft + 6, signResultY, signColor, false);
+			signResultY += 10;
+		}
+		if (this.signCopiedToClipboard) {
+			graphics.text(this.font, Component.translatable("calculator.screen.copied"), this.signLeft + 6, signResultY, DisplaySettings.validColor(), false);
 		}
 
 		graphics.centeredText(
